@@ -1,0 +1,92 @@
+'use client';
+
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+import { Home, BookOpen, Award, FileText, LogIn, LayoutDashboard } from 'lucide-react';
+
+interface MobileBottomNavProps {
+  user?: any;
+}
+
+export function MobileBottomNav({ user }: MobileBottomNavProps) {
+  const pathname = usePathname();
+
+  // Hide in distraction-free classroom or admin panel
+  if (pathname?.startsWith('/learn') || pathname?.startsWith('/admin')) {
+    return null;
+  }
+
+  const navItems = [
+    {
+      label: 'হোম',
+      href: '/',
+      icon: Home,
+      isActive: pathname === '/',
+    },
+    {
+      label: 'কোর্সসমূহ',
+      href: '/courses',
+      icon: BookOpen,
+      isActive: pathname.startsWith('/courses'),
+    },
+    {
+      label: 'মডেল টেস্ট',
+      href: '/exams',
+      icon: Award,
+      isActive: pathname.startsWith('/exams'),
+    },
+    {
+      label: 'বই ও নোট',
+      href: '/ebooks',
+      icon: FileText,
+      isActive: pathname.startsWith('/ebooks'),
+    },
+    {
+      label: user ? 'ড্যাশবোর্ড' : 'লগইন',
+      href: user ? '/dashboard' : '/login',
+      icon: user ? LayoutDashboard : LogIn,
+      isActive: user ? pathname.startsWith('/dashboard') : pathname.startsWith('/login') || pathname.startsWith('/register'),
+    },
+  ];
+
+  return (
+    <nav 
+      aria-label="Mobile Navigation"
+      className="fixed bottom-0 left-0 right-0 z-40 lg:hidden bg-[#0A121E] border-t border-white/10 shadow-[0_-4px_20px_rgba(0,0,0,0.5)] transform-gpu will-change-transform"
+      style={{
+        paddingBottom: 'max(0.25rem, env(safe-area-inset-bottom))',
+      }}
+    >
+      <div className="flex items-center justify-around h-[56px] px-1 max-w-md mx-auto">
+        {navItems.map((item) => {
+          const Icon = item.icon;
+          const active = item.isActive;
+
+          return (
+            <Link
+              key={item.href}
+              href={item.href}
+              prefetch={false}
+              className={`relative flex flex-col items-center justify-center flex-1 h-full min-h-[44px] min-w-[44px] px-1 py-1 transition-transform active:scale-90 font-bengali ${
+                active ? 'text-amber-400' : 'text-white/60 hover:text-white/80'
+              }`}
+            >
+              {/* Active subtle top indicator bar */}
+              {active && (
+                <span className="absolute top-0 inset-x-3 h-0.5 rounded-full bg-gradient-to-r from-amber-500 to-[#FAAC01]" />
+              )}
+
+              <div className="relative flex items-center justify-center">
+                <Icon className={`w-5 h-5 transition-colors ${active ? 'text-amber-400 stroke-[2.2]' : 'text-white/60 stroke-[1.8]'}`} />
+              </div>
+
+              <span className={`text-[10px] font-medium leading-tight mt-1 tracking-tight ${active ? 'font-bold text-amber-300' : 'text-white/60'}`}>
+                {item.label}
+              </span>
+            </Link>
+          );
+        })}
+      </div>
+    </nav>
+  );
+}
