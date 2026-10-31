@@ -9,6 +9,8 @@ const nextConfig = {
       { protocol: 'https', hostname: 'img.youtube.com' },
       { protocol: 'https', hostname: 'i.ibb.co' },
       { protocol: 'https', hostname: 'ibb.co' },
+      { protocol: 'https', hostname: '**.zihan.xyz' },
+      { protocol: 'https', hostname: 'zihan.xyz' },
     ],
   },
   experimental: {
@@ -29,6 +31,7 @@ const nextConfig = {
           { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
           { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
           { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=()' },
+          { key: 'Access-Control-Allow-Origin', value: '*' },
         ],
       },
     ];
