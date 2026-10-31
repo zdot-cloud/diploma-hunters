@@ -1,0 +1,14 @@
+# GitLab Pages deployment pipeline for Diploma Hunters
+image: alpine:latest
+
+pages:
+  stage: deploy
+  script:
+    - mkdir -p public
+    - cp -r pages_dist/* public/
+    - cp CNAME public/ 2>/dev/null || true
+  artifacts:
+    paths:
+      - public
+  rules:
+    - if: $CI_COMMIT_BRANCH == "main"
