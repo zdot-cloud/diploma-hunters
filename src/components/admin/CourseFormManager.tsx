@@ -48,10 +48,10 @@ export function CourseFormManager({ initialCourse, categories, isNew = false }: 
     slug: initialCourse?.slug || '',
     shortDescription: initialCourse?.shortDescription || '',
     description: initialCourse?.description || '',
-    thumbnailUrl: initialCourse?.thumbnailUrl || 'https://images.unsplash.com/photo-1515879218367-8466d910aaa4?w=800&q=80',
+    thumbnailUrl: initialCourse?.thumbnailUrl || 'https://img.youtube.com/vi/mTxaCjNOAI0/hqdefault.jpg',
     categoryId: initialCourse?.categoryId || (categories[0]?.id || ''),
-    instructorName: initialCourse?.instructorName || 'ইঞ্জিঃ রায়হান চৌধুরী',
-    instructorTitle: initialCourse?.instructorTitle || 'সিনিয়র লেকচারার ও মেন্টর',
+    instructorName: initialCourse?.instructorName || 'Shad Sir',
+    instructorTitle: initialCourse?.instructorTitle || 'Founder & Lead Mentor, Diploma Hunters',
     instructorAvatarUrl: initialCourse?.instructorAvatarUrl || '',
     price: initialCourse?.price || 1500,
     discountPrice: initialCourse?.discountPrice || 999,
@@ -80,7 +80,7 @@ export function CourseFormManager({ initialCourse, categories, isNew = false }: 
         lessons: [
           {
             title: 'লেকচার ০১: কোর্সের রূপরেখা ও বোর্ড পরীক্ষার প্যাটার্ন',
-            videoUrl: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+            videoUrl: 'https://www.youtube.com/watch?v=mTxaCjNOAI0',
             isFreePreview: true,
             isPublished: true,
           },

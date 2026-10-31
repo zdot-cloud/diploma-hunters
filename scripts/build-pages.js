@@ -8,6 +8,7 @@ const ROUTES = [
   '/courses',
   '/ebooks',
   '/exams',
+  '/products',
   '/cgpa-calculator',
   '/notices',
   '/syllabus',
@@ -20,12 +21,12 @@ const ROUTES = [
   '/faq',
   '/privacy',
   '/terms',
+  '/courses/diploma-1st-sem-math-1',
+  '/courses/diploma-1st-sem-physics-1',
+  '/courses/polytechnic-admission-2026',
+  '/courses/polytechnic-academic-career-guideline',
   '/courses/structured-programming-c',
   '/courses/basic-electricity',
-  '/courses/python-programming-bteb',
-  '/courses/electrical-circuit-network',
-  '/courses/civil-surveying-drawing',
-  '/courses/duet-admission-foundation',
   '/verify-certificate/DH-BGJ77EFD'
 ];
 

@@ -11,7 +11,7 @@ interface HeroSectionProps {
 
 export function HeroSection({ settings }: HeroSectionProps) {
   const [showVideoModal, setShowVideoModal] = useState(false);
-  const guideVideoId = settings?.guide_video_id || "7AlALwvowX0";
+  const guideVideoId = settings?.guide_video_id || "BAFMXDA17tk";
 
   return (
     <>

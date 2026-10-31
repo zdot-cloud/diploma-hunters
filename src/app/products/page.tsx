@@ -12,9 +12,9 @@ export default function ProductsPage() {
       title: 'ডিপ্লোমা হান্টার্স অফিসিয়াল ইঞ্জিনিয়ার টি-শার্ট',
       category: 'অফিশিয়াল মার্চেন্ডাইজ',
       price: '৳ ৩৫০',
-      badge: 'জনপ্রিয়',
-      desc: '১০০% কটন ফেব্রিক, আরামদায়ক ফিটিং এবং ডিপ্লোমা হান্টার্সের এমব্রয়ডারি লোগো।',
-      thumbnail: 'https://images.unsplash.com/photo-1521572267360-ee0c2909d518?w=800&q=80',
+      badge: 'জনপ্রিয় গিভওয়ে',
+      desc: '১০০% প্রিমিয়াম কম্বড কটন ফেব্রিক, আরামদায়ক ফিটিং এবং ডিপ্লোমা হান্টার্সের অফিসিয়াল লোগো প্রিন্ট।',
+      thumbnail: 'https://img.youtube.com/vi/qK-pDip2s-4/hqdefault.jpg',
     },
     {
       id: 2,
@@ -23,7 +23,7 @@ export default function ProductsPage() {
       price: '৳ ১,৮৫০',
       badge: 'প্রজেক্ট স্পেশাল',
       desc: 'Arduino Uno, সেন্সর মডিউল, ব্রেডবোর্ড, জাম্পার ওয়্যার ও প্রজেক্ট গাইডবুক সহ পূর্ণাঙ্গ কিট।',
-      thumbnail: 'https://images.unsplash.com/photo-1517077304055-6e89abbf09b0?w=800&q=80',
+      thumbnail: 'https://img.youtube.com/vi/DCsTZd7aCdg/hqdefault.jpg',
     },
     {
       id: 3,
@@ -32,7 +32,7 @@ export default function ProductsPage() {
       price: '৳ ২৪০',
       badge: 'ফর্মুলা শিট',
       desc: 'ম্যাথ, ইলেকট্রিক্যাল ও সিভিল ইঞ্জিনিয়ারিংয়ের প্রয়োজনীয় সকল সূত্র প্রিন্ট করা ওয়াটারপ্রুফ প্যাড।',
-      thumbnail: 'https://images.unsplash.com/photo-1616440347437-b1c73416efc2?w=800&q=80',
+      thumbnail: 'https://img.youtube.com/vi/3SP4A1qw2yw/hqdefault.jpg',
     },
   ];
 

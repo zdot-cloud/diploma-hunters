@@ -65,7 +65,7 @@ export async function POST(req: Request) {
         slug: generatedSlug || `course-${Date.now()}`,
         shortDescription: shortDescription || title,
         description: description || `<p>${title}</p>`,
-        thumbnailUrl: thumbnailUrl || 'https://images.unsplash.com/photo-1515879218367-8466d910aaa4?w=800&q=80',
+        thumbnailUrl: thumbnailUrl || 'https://img.youtube.com/vi/mTxaCjNOAI0/hqdefault.jpg',
         categoryId: categoryId || null,
         instructorName,
         instructorTitle: instructorTitle || 'Polytechnic Faculty',
@@ -87,7 +87,7 @@ export async function POST(req: Request) {
                   lessons: {
                     create: (m.lessons || []).map((l: any, lIdx: number) => ({
                       title: l.title,
-                      videoId: extractYouTubeId(l.videoUrl || l.videoId || '') || 'dQw4w9WgXcQ',
+                      videoId: extractYouTubeId(l.videoUrl || l.videoId || '') || 'mTxaCjNOAI0',
                       videoUrl: l.videoUrl || null,
                       order: lIdx + 1,
                       isFreePreview: Boolean(l.isFreePreview),
