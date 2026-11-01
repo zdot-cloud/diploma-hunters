@@ -31,6 +31,11 @@ interface NavbarClientProps {
 
 export function NavbarClient({ user, logoUrl = '/logo.jpg' }: NavbarClientProps) {
   const pathname = usePathname();
+  const normalizedPathname = (pathname || '/').replace(/\/+$/, '') || '/';
+  const isLinkActive = (href: string) => {
+    const normHref = (href || '/').replace(/\/+$/, '') || '/';
+    return normalizedPathname === normHref;
+  };
   const router = useRouter();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
@@ -195,7 +200,7 @@ export function NavbarClient({ user, logoUrl = '/logo.jpg' }: NavbarClientProps)
           {/* Center: Navigation Links (Desktop Only) */}
           <nav className="hidden z-10 lg:flex items-center gap-4 xl:gap-5 font-bengali text-[13.5px] xl:text-[14.5px] font-medium text-white">
             {primaryNavLinks.map((link) => {
-              const isActive = pathname === link.href;
+              const isActive = isLinkActive(link.href);
               return (
                 <Link
                   key={link.href}
@@ -218,7 +223,7 @@ export function NavbarClient({ user, logoUrl = '/logo.jpg' }: NavbarClientProps)
                 type="button"
                 onClick={() => setMoreDropdownOpen(!moreDropdownOpen)}
                 className={`inline-flex items-center gap-1 transition-colors duration-200 outline-none cursor-pointer ${
-                  moreNavLinks.some(l => pathname === l.href)
+                  moreNavLinks.some(l => isLinkActive(l.href))
                     ? 'text-amber-400 font-semibold'
                     : 'text-white/85 hover:text-amber-400'
                 }`}
@@ -231,7 +236,7 @@ export function NavbarClient({ user, logoUrl = '/logo.jpg' }: NavbarClientProps)
                 <div className="absolute top-full right-0 mt-3 w-56 py-2 rounded-2xl bg-[#0A121E] border border-white/10 shadow-2xl backdrop-blur-xl flex flex-col gap-0.5 z-50 animate-in fade-in zoom-in-95 duration-150">
                   {moreNavLinks.map((subLink) => {
                     const Icon = subLink.icon;
-                    const isSubActive = pathname === subLink.href;
+                    const isSubActive = isLinkActive(subLink.href);
                     return (
                       <Link
                         key={subLink.href}
@@ -379,7 +384,7 @@ export function NavbarClient({ user, logoUrl = '/logo.jpg' }: NavbarClientProps)
         <div className="flex-1 overflow-y-auto py-3 px-3 flex flex-col gap-1 overscroll-contain">
           {drawerLinks.map((link) => {
             const Icon = link.icon;
-            const isActive = pathname === link.href;
+            const isActive = isLinkActive(link.href);
             return (
               <Link
                 key={link.href}

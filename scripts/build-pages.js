@@ -53,11 +53,12 @@ function copyDir(src, dest) {
 function fetchRoute(route) {
   return new Promise((resolve, reject) => {
     http.get(`http://localhost:3001${route}`, (res) => {
-      let data = '';
-      res.on('data', chunk => data += chunk);
+      const chunks = [];
+      res.on('data', chunk => chunks.push(chunk));
       res.on('end', () => {
         if (res.statusCode >= 200 && res.statusCode < 400) {
-          resolve(data);
+          const buffer = Buffer.concat(chunks);
+          resolve(buffer.toString('utf8'));
         } else {
           reject(new Error(`Failed ${route}: ${res.statusCode}`));
         }
@@ -67,13 +68,20 @@ function fetchRoute(route) {
 }
 
 async function main() {
-  console.log('Generating static snapshot for GitLab Pages...');
+  console.log('Generating production static snapshot for GitLab Pages...');
   ensureDir(TARGET_DIR);
+
+  let hasCorruption = false;
 
   // 1. Fetch each route
   for (const r of ROUTES) {
     try {
       const html = await fetchRoute(r);
+      if (html.includes('\ufffd')) {
+        console.error(`[FATAL] UTF-8 character corruption detected in ${r}!`);
+        hasCorruption = true;
+      }
+
       const filePath = r === '/' 
         ? path.join(TARGET_DIR, 'index.html') 
         : path.join(TARGET_DIR, r.replace(/^\//, ''), 'index.html');
@@ -86,29 +94,40 @@ async function main() {
     }
   }
 
-  // 2. Copy static files from .next/static
+  if (hasCorruption) {
+    console.error('CRITICAL: Corrupted characters found in generated HTML. Stopping export.');
+    process.exit(1);
+  }
+
+  // 2. Clean up any leftover webpack dev files in pages_dist/_next
+  const targetNextDir = path.join(TARGET_DIR, '_next');
+  if (fs.existsSync(targetNextDir)) {
+    fs.rmSync(targetNextDir, { recursive: true, force: true });
+  }
+
+  // 3. Copy production static files from .next/static
   const nextStaticSrc = path.join(__dirname, '..', '.next', 'static');
   const nextStaticDest = path.join(TARGET_DIR, '_next', 'static');
   if (fs.existsSync(nextStaticSrc)) {
-    console.log('Copying .next/static chunks...');
+    console.log('Copying production .next/static chunks...');
     copyDir(nextStaticSrc, nextStaticDest);
   }
 
-  // 3. Copy public directory assets
+  // 4. Copy public directory assets
   const publicSrc = path.join(__dirname, '..', 'public');
   if (fs.existsSync(publicSrc)) {
     console.log('Copying public assets...');
     copyDir(publicSrc, TARGET_DIR);
   }
 
-  // 4. Create 404.html fallback
+  // 5. Create 404.html fallback
   const indexPath = path.join(TARGET_DIR, 'index.html');
   const notFoundPath = path.join(TARGET_DIR, '404.html');
   if (fs.existsSync(indexPath)) {
     fs.copyFileSync(indexPath, notFoundPath);
   }
 
-  console.log('Static export complete in:', TARGET_DIR);
+  console.log('Production static export complete in:', TARGET_DIR);
 }
 
 main().catch(console.error);

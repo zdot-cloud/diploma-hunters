@@ -10,9 +10,10 @@ interface MobileBottomNavProps {
 
 export function MobileBottomNav({ user }: MobileBottomNavProps) {
   const pathname = usePathname();
+  const normalizedPathname = (pathname || '/').replace(/\/+$/, '') || '/';
 
   // Hide in distraction-free classroom or admin panel
-  if (pathname?.startsWith('/learn') || pathname?.startsWith('/admin')) {
+  if (normalizedPathname.startsWith('/learn') || normalizedPathname.startsWith('/admin')) {
     return null;
   }
 
@@ -21,31 +22,33 @@ export function MobileBottomNav({ user }: MobileBottomNavProps) {
       label: 'হোম',
       href: '/',
       icon: Home,
-      isActive: pathname === '/',
+      isActive: normalizedPathname === '/',
     },
     {
       label: 'কোর্সসমূহ',
       href: '/courses',
       icon: BookOpen,
-      isActive: pathname.startsWith('/courses'),
+      isActive: normalizedPathname.startsWith('/courses'),
     },
     {
       label: 'মডেল টেস্ট',
       href: '/exams',
       icon: Award,
-      isActive: pathname.startsWith('/exams'),
+      isActive: normalizedPathname.startsWith('/exams'),
     },
     {
       label: 'বই ও নোট',
       href: '/ebooks',
       icon: FileText,
-      isActive: pathname.startsWith('/ebooks'),
+      isActive: normalizedPathname.startsWith('/ebooks'),
     },
     {
       label: user ? 'ড্যাশবোর্ড' : 'লগইন',
       href: user ? '/dashboard' : '/login',
       icon: user ? LayoutDashboard : LogIn,
-      isActive: user ? pathname.startsWith('/dashboard') : pathname.startsWith('/login') || pathname.startsWith('/register'),
+      isActive: user 
+        ? normalizedPathname.startsWith('/dashboard') 
+        : (normalizedPathname.startsWith('/login') || normalizedPathname.startsWith('/register')),
     },
   ];
 
