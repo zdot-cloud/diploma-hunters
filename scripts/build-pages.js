@@ -72,15 +72,22 @@ async function main() {
   ensureDir(TARGET_DIR);
 
   let hasCorruption = false;
+  const deployVersion = Date.now();
 
   // 1. Fetch each route
   for (const r of ROUTES) {
     try {
-      const html = await fetchRoute(r);
+      let html = await fetchRoute(r);
       if (html.includes('\ufffd')) {
         console.error(`[FATAL] UTF-8 character corruption detected in ${r}!`);
         hasCorruption = true;
       }
+
+      // Add cachebuster to all static assets to prevent Cloudflare stale 404 cache
+      html = html.replace(/(\/_next\/static\/[^"' \)]+)/g, (match) => {
+        if (match.includes('?')) return match;
+        return `${match}?v=${deployVersion}`;
+      });
 
       const filePath = r === '/' 
         ? path.join(TARGET_DIR, 'index.html') 
