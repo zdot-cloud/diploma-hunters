@@ -1,46 +1,26 @@
-import { notFound } from 'next/navigation';
-import { prisma } from '@/lib/db';
-import { requireAdminPage } from '@/lib/auth';
+'use client';
+
+import { useParams } from 'next/navigation';
+import Link from 'next/link';
+import { ArrowLeft } from 'lucide-react';
 import { CourseFormManager } from '@/components/admin/CourseFormManager';
+import { useDemoStore } from '@/lib/demo-store';
 
-export const metadata = {
-  title: 'Edit Course | Admin',
-};
-
-export const dynamic = 'force-dynamic';
-
-export default async function AdminCourseEditPage({ params }: { params: { id: string } }) {
-  await requireAdminPage('courses.manage');
-
-  const [course, categories] = await Promise.all([
-    prisma.course.findUnique({
-      where: { id: params.id },
-      include: {
-        modules: {
-          orderBy: { order: 'asc' },
-          include: {
-            lessons: {
-              orderBy: { order: 'asc' },
-            },
-          },
-        },
-      },
-    }),
-    prisma.category.findMany({
-      orderBy: { order: 'asc' },
-      select: { id: true, name: true },
-    }),
-  ]);
+export default function EditCoursePage() {
+  const params = useParams<{ id: string }>();
+  const { db } = useDemoStore();
+  const course = db.courses.find((c) => c.id === params?.id || c.slug === params?.id);
 
   if (!course) {
-    notFound();
+    return (
+      <div className="bg-[#0E0E14] rounded-2xl border border-white/10 p-10 text-center">
+        <p className="text-white/60 mb-4">কোর্সটি পাওয়া যায়নি।</p>
+        <Link href="/admin/courses" className="inline-flex items-center gap-1.5 text-sm font-bold text-amber-400">
+          <ArrowLeft className="w-4 h-4" /> সব কোর্সে ফিরুন
+        </Link>
+      </div>
+    );
   }
 
-  return (
-    <CourseFormManager
-      initialCourse={course}
-      categories={categories}
-      isNew={false}
-    />
-  );
+  return <CourseFormManager initialCourse={course} isNew={false} />;
 }

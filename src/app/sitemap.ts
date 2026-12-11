@@ -1,20 +1,18 @@
 import { MetadataRoute } from 'next';
-import { prisma } from '@/lib/db';
+import { createInitialDemoDb } from '@/lib/demo-seed';
 
-export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://diplomahunters.com';
+export default function sitemap(): MetadataRoute.Sitemap {
+  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://diploma-hunters.zihan.xyz';
+  const seed = createInitialDemoDb();
 
-  const courses = await prisma.course.findMany({
-    where: { isPublished: true },
-    select: { slug: true, updatedAt: true },
-  });
-
-  const courseUrls: MetadataRoute.Sitemap = courses.map((course) => ({
-    url: `${baseUrl}/courses/${course.slug}`,
-    lastModified: course.updatedAt || new Date(),
-    changeFrequency: 'weekly',
-    priority: 0.8,
-  }));
+  const courseUrls: MetadataRoute.Sitemap = seed.courses
+    .filter((c) => c.isPublished)
+    .map((course) => ({
+      url: `${baseUrl}/courses/${course.slug}`,
+      lastModified: new Date(),
+      changeFrequency: 'weekly',
+      priority: 0.8,
+    }));
 
   const staticPages = [
     '',
@@ -27,8 +25,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     '/board-result',
     '/instructors',
     '/exams',
-    '/products',
-    '/ebooks',
     '/contact',
     '/faq',
     '/terms',

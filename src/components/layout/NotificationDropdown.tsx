@@ -1,45 +1,27 @@
 'use client';
 
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useMemo } from 'react';
 import { Bell, Check, ExternalLink } from 'lucide-react';
 import { formatDateTime } from '@/lib/utils';
 import Link from 'next/link';
-
-interface NotificationItem {
-  id: string;
-  title: string;
-  message: string;
-  link: string | null;
-  isRead: boolean;
-  createdAt: string;
-}
+import { useDemoStore } from '@/lib/demo-store';
 
 export function NotificationDropdown() {
+  const { db, currentUser, markNotificationRead, markAllNotificationsRead } = useDemoStore();
   const [isOpen, setIsOpen] = useState(false);
-  const [notifications, setNotifications] = useState<NotificationItem[]>([]);
-  const [unreadCount, setUnreadCount] = useState(0);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
-  const fetchNotifications = async () => {
-    try {
-      const res = await fetch('/api/notifications');
-      if (res.ok) {
-        const data = await res.json();
-        setNotifications(data.notifications || []);
-        setUnreadCount(data.unreadCount || 0);
-      }
-    } catch {
-      // ignore
-    }
-  };
+  const visibleNotifications = useMemo(() => {
+    return db.notifications.filter((n) => {
+      if (n.audience === 'ALL') return true;
+      if (n.audience === 'ADMINS') return currentUser?.type === 'ADMIN';
+      if (n.audience === 'USER') return currentUser && n.userId === currentUser.id;
+      return false;
+    });
+  }, [db.notifications, currentUser]);
 
-  useEffect(() => {
-    fetchNotifications();
-    const interval = setInterval(fetchNotifications, 30000); // refresh every 30s
-    return () => clearInterval(interval);
-  }, []);
+  const unreadCount = useMemo(() => visibleNotifications.filter((n) => !n.isRead).length, [visibleNotifications]);
 
-  // Close on outside click
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
       if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
@@ -50,37 +32,10 @@ export function NotificationDropdown() {
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
-  const handleMarkAllRead = async () => {
-    try {
-      await fetch('/api/notifications', {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ markAllAsRead: true }),
-      });
-      setNotifications(notifications.map((n) => ({ ...n, isRead: true })));
-      setUnreadCount(0);
-    } catch {
-      // ignore
-    }
-  };
-
-  const handleMarkSingleRead = async (id: string) => {
-    try {
-      await fetch('/api/notifications', {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ id }),
-      });
-      setNotifications(notifications.map((n) => (n.id === id ? { ...n, isRead: true } : n)));
-      setUnreadCount(Math.max(0, unreadCount - 1));
-    } catch {
-      // ignore
-    }
-  };
-
   return (
     <div className="relative" ref={dropdownRef}>
       <button
+        type="button"
         onClick={() => setIsOpen(!isOpen)}
         className="p-2 text-white/80 hover:text-white hover:bg-white/10 rounded-xl transition-colors relative cursor-pointer"
         aria-label="Notifications"
@@ -107,7 +62,8 @@ export function NotificationDropdown() {
 
             {unreadCount > 0 && (
               <button
-                onClick={handleMarkAllRead}
+                type="button"
+                onClick={markAllNotificationsRead}
                 className="text-[11px] font-semibold text-amber-400 hover:underline flex items-center gap-1 cursor-pointer"
               >
                 <Check className="w-3 h-3" />
@@ -117,34 +73,26 @@ export function NotificationDropdown() {
           </div>
 
           <div className="max-h-80 overflow-y-auto divide-y divide-white/5">
-            {notifications.length === 0 ? (
+            {visibleNotifications.length === 0 ? (
               <div className="py-8 text-center text-xs text-white/40">
                 বর্তমানে কোনো নতুন নোটিফিকেশন নেই।
               </div>
             ) : (
-              notifications.map((n) => (
+              visibleNotifications.map((n) => (
                 <div
                   key={n.id}
-                  onClick={() => !n.isRead && handleMarkSingleRead(n.id)}
+                  onClick={() => !n.isRead && markNotificationRead(n.id)}
                   className={`p-3.5 hover:bg-white/5 transition-colors cursor-pointer ${
                     !n.isRead ? 'bg-amber-500/10' : ''
                   }`}
                 >
                   <div className="flex items-start justify-between gap-2">
-                    <h4 className="font-bold text-xs text-white leading-snug">
-                      {n.title}
-                    </h4>
-                    {!n.isRead && (
-                      <span className="w-2 h-2 rounded-full bg-amber-400 shrink-0 mt-1" />
-                    )}
+                    <h4 className="font-bold text-xs text-white leading-snug">{n.title}</h4>
+                    {!n.isRead && <span className="w-2 h-2 rounded-full bg-amber-400 shrink-0 mt-1" />}
                   </div>
-                  <p className="text-xs text-white/60 mt-1 line-clamp-2 leading-relaxed">
-                    {n.message}
-                  </p>
+                  <p className="text-xs text-white/60 mt-1 line-clamp-2 leading-relaxed">{n.message}</p>
                   <div className="flex items-center justify-between mt-2 pt-1">
-                    <span className="text-[10px] text-white/40">
-                      {formatDateTime(n.createdAt)}
-                    </span>
+                    <span className="text-[10px] text-white/40">{formatDateTime(n.createdAt)}</span>
                     {n.link && (
                       <Link
                         href={n.link}

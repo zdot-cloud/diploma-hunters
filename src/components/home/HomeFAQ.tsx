@@ -5,6 +5,8 @@ import { ChevronDown, HelpCircle, PhoneCall } from 'lucide-react';
 import Link from 'next/link';
 import { FadeInUp, StaggerContainer, StaggerItem } from '@/components/ui/ScrollReveal';
 
+import { useDemoStore } from '@/lib/demo-store';
+
 interface FAQItem {
   id: string;
   question: string;
@@ -12,6 +14,7 @@ interface FAQItem {
 }
 
 export function HomeFAQ({ faqs }: { faqs: FAQItem[] }) {
+  const { db } = useDemoStore();
   const [openId, setOpenId] = useState<string | null>(faqs[0]?.id || null);
 
   if (!faqs || faqs.length === 0) return null;
@@ -123,7 +126,7 @@ export function HomeFAQ({ faqs }: { faqs: FAQItem[] }) {
 
           <div className="flex items-center gap-3">
             <a
-              href="tel:+8801700000000"
+              href={`tel:${db.settings.helpline_phone}`}
               className="px-4 py-2 rounded-full bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-gray-950 font-bold text-xs sm:text-sm flex items-center gap-1.5 transition-transform hover:-translate-y-0.5 shadow-sm"
             >
               <PhoneCall className="w-3.5 h-3.5" />

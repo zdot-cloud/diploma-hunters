@@ -4,8 +4,9 @@ import { Navbar } from "@/components/layout/Navbar";
 import { Footer } from "@/components/layout/Footer";
 import { Toaster } from "sonner";
 import { ThemeProvider } from "@/components/ThemeProvider";
-import { CopyProtection } from "@/components/layout/CopyProtection";
 import { FloatingSupport } from "@/components/layout/FloatingSupport";
+import { DemoStoreProvider } from "@/lib/demo-store";
+import { DemoModeSwitcher } from "@/components/layout/DemoModeSwitcher";
 
 export const metadata: Metadata = {
   title: "Diploma Hunters | ডিপ্লোমা ইঞ্জিনিয়ারিং অনলাইন লার্নিং প্ল্যাটফর্ম",
@@ -40,15 +41,17 @@ export default function RootLayout({
         />
       </head>
       <body className="font-sans min-h-[100dvh] w-full max-w-full overflow-x-hidden flex flex-col bg-[#070707] text-white transition-colors duration-200 antialiased">
-        <CopyProtection />
         <ThemeProvider attribute="class" defaultTheme="dark" forcedTheme="dark" disableTransitionOnChange>
-          <Navbar />
-          <main className="flex-1 flex flex-col w-full max-w-full overflow-x-hidden">
-            {children}
-          </main>
-          <Footer />
-          <FloatingSupport />
-          <Toaster richColors position="top-right" />
+          <DemoStoreProvider>
+            <Navbar />
+            <main className="flex-1 flex flex-col w-full max-w-full overflow-x-hidden">
+              {children}
+            </main>
+            <Footer />
+            <FloatingSupport />
+            <DemoModeSwitcher />
+            <Toaster richColors position="top-right" />
+          </DemoStoreProvider>
         </ThemeProvider>
       </body>
     </html>

@@ -2,18 +2,16 @@
 
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import Link from 'next/link';
-import { useRouter, usePathname } from 'next/navigation';
-import { 
-  Menu, 
-  X, 
-  PlayCircle, 
-  CheckCircle2, 
-  ChevronDown, 
-  ChevronLeft, 
-  ChevronRight, 
-  Lock, 
-  FileText,
-  Download,
+import { useRouter } from 'next/navigation';
+import {
+  Menu,
+  X,
+  PlayCircle,
+  CheckCircle2,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  Lock,
   MessageSquare,
   Bookmark,
   Maximize2,
@@ -21,33 +19,18 @@ import {
   Award,
   BookOpen,
   Send,
-  Code
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
 import { SecureVideoPlayer } from '@/components/video/SecureVideoPlayer';
-
-interface Lesson {
-  id: string;
-  title: string;
-  description: string | null;
-  videoId: string | null;
-  isFreePreview: boolean;
-  order: number;
-}
-
-interface Module {
-  id: string;
-  title: string;
-  lessons: Lesson[];
-}
+import { useDemoStore } from '@/lib/demo-store';
+import type { DemoCourse, DemoLesson } from '@/lib/demo-seed';
 
 interface CoursePlayerProps {
-  course: any;
-  modules: Module[];
-  initialActiveLesson: Lesson;
+  course: DemoCourse;
+  initialActiveLesson: DemoLesson;
   completedLessonIds: string[];
-  enrollmentId?: string;
+  isEnrolled: boolean;
   canAccessAll: boolean;
   currentUser?: { name: string; email: string };
   certificateNo?: string | null;
@@ -62,64 +45,53 @@ interface DiscussionComment {
   role?: string;
 }
 
-export function CoursePlayer({ 
-  course, 
-  modules, 
-  initialActiveLesson, 
-  completedLessonIds: initialCompleted, 
-  enrollmentId, 
+export function CoursePlayer({
+  course,
+  initialActiveLesson,
+  completedLessonIds,
+  isEnrolled,
   canAccessAll,
   currentUser,
   certificateNo,
 }: CoursePlayerProps) {
   const router = useRouter();
-  const pathname = usePathname();
-  const [activeLesson, setActiveLesson] = useState<Lesson>(initialActiveLesson);
-  const [completedIds, setCompletedIds] = useState<Set<string>>(new Set(initialCompleted));
-  const [isSidebarOpen, setIsSidebarOpen] = useState(false); // Mobile sidebar
-  const [isTheaterMode, setIsTheaterMode] = useState(false); // Theater / expand mode
-  const [expandedModules, setExpandedModules] = useState<Set<string>>(new Set(modules.map(m => m.id)));
-  const [markingComplete, setMarkingComplete] = useState(false);
-  const [activeTab, setActiveTab] = useState<'OVERVIEW' | 'RESOURCES' | 'NOTES' | 'QNA'>('OVERVIEW');
+  const { toggleLessonComplete } = useDemoStore();
+  const [activeLesson, setActiveLesson] = useState<DemoLesson>(initialActiveLesson);
+  const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+  const [isTheaterMode, setIsTheaterMode] = useState(false);
+  const [expandedModules, setExpandedModules] = useState<Set<string>>(() => new Set(course.modules.map((m) => m.id)));
+  const [activeTab, setActiveTab] = useState<'OVERVIEW' | 'QNA' | 'NOTES'>('OVERVIEW');
 
-  // Student Notes (stored in localStorage)
   const [userNote, setUserNote] = useState('');
   const [savedNotes, setSavedNotes] = useState<{ id: string; lessonId: string; text: string; date: string }[]>([]);
-
-  // Q&A Comments State
   const [comments, setComments] = useState<DiscussionComment[]>([
     {
       id: '1',
-      author: 'ইঞ্জিঃ রায়হান চৌধুরী',
-      avatar: 'R',
+      author: course.instructorName || 'Shad Sir',
+      avatar: (course.instructorName || 'S').charAt(0),
       role: 'ইন্সট্রাক্টর',
-      time: '২ দিন আগে',
-      text: 'প্রিয় শিক্ষার্থীরা, এই লেকচারের কোড এবং বোর্ড প্রশ্নের সমাধান রিসোর্স ট্যাবে আপলোড করা আছে। কোনো সমস্যা থাকলে নির্দ্বিধায় কমেন্ট করুন।'
+      time: 'পিন করা বার্তা',
+      text: 'প্রিয় শিক্ষার্থীরা, এই লেকচারে কোনো অংশ বুঝতে অসুবিধা হলে নিচে কমেন্ট করে প্রশ্ন করুন।',
     },
-    {
-      id: '2',
-      author: 'সাকিব আল হাসান (৩য় পর্ব)',
-      avatar: 'S',
-      time: '১ দিন আগে',
-      text: 'স্যার, লুপের ভেতরে ব্রেক এবং কন্টিনিউ স্টেটমেন্ট ব্যবহারের পার্থক্যটা অনেক সুন্দর করে বুঝিয়েছেন, ধন্যবাদ!'
-    }
   ]);
   const [newComment, setNewComment] = useState('');
 
-  // Memoize lessons list and indexes to prevent recalculating during note typing
-  const allLessons = useMemo(() => modules.flatMap(m => m.lessons), [modules]);
-  const currentIndex = useMemo(() => allLessons.findIndex(l => l.id === activeLesson.id), [allLessons, activeLesson.id]);
+  const completedSet = useMemo(() => new Set(completedLessonIds), [completedLessonIds]);
+  const allLessons = useMemo(
+    () => course.modules.flatMap((m) => m.lessons.filter((l) => l.isPublished)),
+    [course.modules]
+  );
+  const currentIndex = useMemo(
+    () => Math.max(0, allLessons.findIndex((l) => l.id === activeLesson.id)),
+    [allLessons, activeLesson.id]
+  );
   const hasPrev = currentIndex > 0;
   const hasNext = currentIndex < allLessons.length - 1;
 
-  // Calculate Progress Percentage
   const progressPercent = useMemo(() => {
-    return allLessons.length > 0 
-      ? Math.round((completedIds.size / allLessons.length) * 100) 
-      : 0;
-  }, [allLessons.length, completedIds.size]);
+    return allLessons.length > 0 ? Math.min(100, Math.round((completedSet.size / allLessons.length) * 100)) : 0;
+  }, [allLessons.length, completedSet.size]);
 
-  // Load notes from localStorage on mount & lesson change
   useEffect(() => {
     try {
       const stored = localStorage.getItem(`dh_notes_${course.id}`);
@@ -128,6 +100,12 @@ export function CoursePlayer({
         setSavedNotes(parsed);
         const current = parsed.find((n: any) => n.lessonId === activeLesson.id);
         setUserNote(current ? current.text : '');
+      } else {
+        setUserNote('');
+      }
+      const storedComments = localStorage.getItem(`dh_qna_${course.id}_${activeLesson.id}`);
+      if (storedComments) {
+        setComments(JSON.parse(storedComments));
       }
     } catch {
       // ignore
@@ -136,7 +114,7 @@ export function CoursePlayer({
 
   const handleSaveNote = useCallback(() => {
     try {
-      const updated = savedNotes.filter(n => n.lessonId !== activeLesson.id);
+      const updated = savedNotes.filter((n) => n.lessonId !== activeLesson.id);
       if (userNote.trim()) {
         updated.push({
           id: Date.now().toString(),
@@ -147,7 +125,7 @@ export function CoursePlayer({
       }
       setSavedNotes(updated);
       localStorage.setItem(`dh_notes_${course.id}`, JSON.stringify(updated));
-      toast.success('নোট সেভ করা হয়েছে!');
+      toast.success('ব্যক্তিগত নোট সংরক্ষিত হয়েছে!');
     } catch {
       toast.error('নোট সেভ করতে সমস্যা হয়েছে');
     }
@@ -156,150 +134,134 @@ export function CoursePlayer({
   const handleAddComment = (e: React.FormEvent) => {
     e.preventDefault();
     if (!newComment.trim()) return;
-
     const comment: DiscussionComment = {
       id: Date.now().toString(),
-      author: 'আমার মন্তব্য',
-      avatar: 'A',
+      author: currentUser?.name || 'শিক্ষার্থী',
+      avatar: (currentUser?.name || 'S').charAt(0).toUpperCase(),
       time: 'এইমাত্র',
       text: newComment.trim(),
     };
-
-    setComments([comment, ...comments]);
+    const next = [comment, ...comments];
+    setComments(next);
+    try {
+      localStorage.setItem(`dh_qna_${course.id}_${activeLesson.id}`, JSON.stringify(next));
+    } catch {
+      // ignore
+    }
     setNewComment('');
-    toast.success('মন্তব্য প্রকাশ করা হয়েছে!');
+    toast.success('আপনার প্রশ্নটি পোস্ট করা হয়েছে!');
   };
 
-  // Sync URL when lesson changes internally
-  const handleLessonChange = useCallback((lesson: Lesson) => {
+  const handleLessonChange = useCallback((lesson: DemoLesson) => {
     setActiveLesson(lesson);
-    router.push(`${pathname}?lesson=${lesson.id}`, { scroll: false });
-    if (window.innerWidth < 1024) setIsSidebarOpen(false);
-  }, [router, pathname]);
+    if (typeof window !== 'undefined' && window.innerWidth < 1024) {
+      setIsSidebarOpen(false);
+    }
+  }, []);
 
   const toggleModule = useCallback((id: string) => {
-    setExpandedModules(prev => {
-      const newSet = new Set(prev);
-      if (newSet.has(id)) newSet.delete(id);
-      else newSet.add(id);
-      return newSet;
+    setExpandedModules((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
     });
   }, []);
 
-  const handleMarkComplete = useCallback(async () => {
-    if (!enrollmentId || markingComplete) return;
-    setMarkingComplete(true);
-    
-    const isCurrentlyComplete = completedIds.has(activeLesson.id);
-    const endpoint = isCurrentlyComplete ? '/api/learn/uncomplete' : '/api/learn/complete';
-
-    try {
-      const res = await fetch(endpoint, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ lessonId: activeLesson.id, enrollmentId }),
-      });
-      if (!res.ok) throw new Error('Failed to update progress');
-
-      const newSet = new Set(completedIds);
-      if (isCurrentlyComplete) {
-        newSet.delete(activeLesson.id);
-        toast.info('লেসন অসম্পূর্ণ চিহ্নিত করা হয়েছে');
+  const handleMarkComplete = useCallback(() => {
+    if (!isEnrolled) return;
+    const result = toggleLessonComplete(course.id, activeLesson.id);
+    if (result.completed) {
+      if (result.progressPercent === 100 && result.certificateNo) {
+        toast.success(`অভিনন্দন! ১০০% কোর্স সম্পন্ন হয়েছে এবং সার্টিফিকেট (${result.certificateNo}) তৈরি হয়েছে!`);
       } else {
-        newSet.add(activeLesson.id);
         toast.success('অভিনন্দন! লেসনটি সম্পন্ন হয়েছে');
-        if (hasNext) handleLessonChange(allLessons[currentIndex + 1]);
       }
-      setCompletedIds(newSet);
-      router.refresh();
-    } catch (e: any) {
-      toast.error(e.message);
-    } finally {
-      setMarkingComplete(false);
+      if (hasNext) handleLessonChange(allLessons[currentIndex + 1]);
+    } else {
+      toast.info('লেসন অসম্পূর্ণ হিসেবে চিহ্নিত করা হয়েছে');
     }
-  }, [enrollmentId, markingComplete, completedIds, activeLesson.id, hasNext, currentIndex, allLessons, handleLessonChange, router]);
+  }, [isEnrolled, toggleLessonComplete, course.id, activeLesson.id, hasNext, allLessons, currentIndex, handleLessonChange]);
 
   const hasAccessToVideo = canAccessAll || activeLesson.isFreePreview;
 
   return (
-    <div className="flex w-full h-full relative overflow-hidden bg-gray-50 dark:bg-gray-950">
-      
-      {/* Mobile Sidebar Overlay */}
+    <div className="flex w-full h-full relative overflow-hidden bg-[#070707] text-white">
       {isSidebarOpen && (
-        <div 
-          className="fixed inset-0 bg-black/60 z-40 lg:hidden backdrop-blur-xs" 
-          onClick={() => setIsSidebarOpen(false)} 
+        <div
+          className="fixed inset-0 bg-black/75 z-40 lg:hidden backdrop-blur-xs"
+          onClick={() => setIsSidebarOpen(false)}
         />
       )}
 
-      {/* Main Learning & Player Area */}
-      <div className="flex-1 flex flex-col h-full bg-white dark:bg-gray-900 overflow-y-auto">
-        
-        {/* Top Navbar specifically for learning player */}
-        <div className="h-[56px] bg-brand-navy dark:bg-gray-950 text-white flex items-center justify-between px-4 shrink-0 border-b border-white/10">
-          <div className="flex items-center gap-2.5">
-            <Link 
-              href="/dashboard" 
-              className="p-1.5 rounded-lg hover:bg-white/10 active:bg-white/20 transition-colors text-white/80 hover:text-white flex items-center gap-1"
-              title="ড্যাশবোর্ডে ফিরে যান"
+      {/* Main Player Column */}
+      <div className="flex-1 flex flex-col h-full bg-[#070707] overflow-y-auto">
+        {/* Top Bar */}
+        <div className="h-[56px] bg-[#0A121E] text-white flex items-center justify-between px-4 shrink-0 border-b border-white/10">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <Link
+              href={isEnrolled ? '/dashboard' : `/courses/${course.slug}`}
+              className="p-1.5 rounded-lg hover:bg-white/10 transition-colors text-white/80 hover:text-white flex items-center gap-1 shrink-0"
             >
               <ChevronLeft className="w-5 h-5 text-amber-400" />
-              <span className="hidden sm:inline text-xs font-semibold text-white/90">ড্যাশবোর্ড</span>
+              <span className="hidden sm:inline text-xs font-semibold">{isEnrolled ? 'ড্যাশবোর্ড' : 'কোর্স পেজ'}</span>
             </Link>
-            <div className="h-4 w-px bg-white/20 hidden sm:block" />
-            <button 
-              onClick={() => setIsSidebarOpen(true)} 
-              className="p-1.5 -ml-1 rounded-lg hover:bg-white/10 active:bg-white/20 transition-colors lg:hidden"
+            <div className="h-4 w-px bg-white/15 hidden sm:block" />
+            <button
+              type="button"
+              onClick={() => setIsSidebarOpen(true)}
+              className="p-1.5 -ml-1 rounded-lg hover:bg-white/10 transition-colors lg:hidden cursor-pointer"
               aria-label="Open Curriculum"
             >
               <Menu className="w-5 h-5" />
             </button>
-            <span className="font-bold text-xs sm:text-sm truncate max-w-[160px] sm:max-w-md">
-              {course.title}
-            </span>
+            <span className="font-bold text-xs sm:text-sm truncate">{course.title}</span>
           </div>
 
-          <div className="flex items-center gap-2">
-            {/* Progress indicator */}
-            <div className="hidden sm:flex items-center gap-2 bg-white/10 px-3 py-1 rounded-full text-xs font-semibold">
-              <span className="text-brand-amber font-bold">{progressPercent}%</span> সম্পন্ন
-            </div>
+          <div className="flex items-center gap-2 shrink-0">
+            {isEnrolled && (
+              <div className="hidden sm:flex items-center gap-1.5 bg-white/5 border border-white/10 px-3 py-1 rounded-full text-xs font-semibold">
+                <span className="text-amber-400 font-bold">{progressPercent}%</span> সম্পন্ন
+              </div>
+            )}
 
-            {/* Theater Mode Toggle */}
             <button
+              type="button"
               onClick={() => setIsTheaterMode(!isTheaterMode)}
-              className="hidden lg:flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium bg-white/10 hover:bg-white/20 text-gray-200 transition-colors"
-              title={isTheaterMode ? 'স্বাভাবিক ভিউ' : 'থিয়েটার মোড'}
+              className="hidden lg:flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-white/5 border border-white/10 hover:bg-white/10 text-white/80 transition-colors cursor-pointer"
             >
-              {isTheaterMode ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
-              <span>{isTheaterMode ? 'Sidebar খুলুন' : 'থিয়েটার মোড'}</span>
+              {isTheaterMode ? <Minimize2 className="w-3.5 h-3.5" /> : <Maximize2 className="w-3.5 h-3.5" />}
+              <span>{isTheaterMode ? 'কারিকুলাম দেখান' : 'থিয়েটার মোড'}</span>
             </button>
           </div>
         </div>
 
-        {/* Video Player Container (Anti-Leak Secured) */}
-        <div className={cn(
-          "w-full bg-black relative shrink-0 transition-all duration-300",
-          isTheaterMode ? "aspect-21/9 max-h-[70vh]" : "aspect-video"
-        )}>
+        {/* Video Container */}
+        <div
+          className={cn(
+            'w-full bg-black relative shrink-0 transition-all duration-300',
+            isTheaterMode ? 'aspect-21/9 max-h-[70vh]' : 'aspect-video max-h-[72vh]'
+          )}
+        >
           {hasAccessToVideo ? (
             <SecureVideoPlayer
-              videoIdOrUrl={activeLesson.videoId}
+              videoIdOrUrl={activeLesson.videoId || activeLesson.videoUrl}
               title={activeLesson.title}
               userWatermark={currentUser ? `${currentUser.name} (${currentUser.email})` : undefined}
               aspectRatio={isTheaterMode ? '21/9' : 'video'}
-              autoPlay={true}
+              autoPlay={false}
             />
           ) : (
-            <div className="w-full h-full flex flex-col items-center justify-center text-white p-6 text-center">
-              <Lock className="w-12 h-12 mb-4 text-brand-amber" />
-              <h3 className="text-xl font-bold mb-2">কোর্সটি সংরক্ষিত (Locked)</h3>
-              <p className="text-gray-400 mb-6 max-w-sm text-sm">
-                সম্পূর্ণ কোর্স ও প্র্যাকটিস ফাইলগুলো দেখতে কোর্সে এনরোল করুন।
+            <div className="w-full h-full flex flex-col items-center justify-center text-white p-6 text-center bg-[#0A0E17]">
+              <Lock className="w-12 h-12 mb-4 text-amber-400" />
+              <h3 className="text-xl font-bold mb-2">এই লেকচারটি সংরক্ষিত (Locked)</h3>
+              <p className="text-white/60 mb-6 max-w-sm text-sm">
+                সম্পূর্ণ কোর্সের সকল লেকচার আনলক করতে এখনই কোর্সে এনরোল করুন।
               </p>
-              <button 
+              <button
+                type="button"
                 onClick={() => router.push(`/checkout/${course.id}`)}
-                className="px-6 py-2.5 bg-brand-amber text-gray-950 font-bold rounded-xl text-sm hover:opacity-90 shadow-md"
+                className="px-6 py-2.5 bg-gradient-to-r from-[#FAAC01] to-[#F59E0B] text-gray-950 font-extrabold rounded-xl text-sm shadow-md cursor-pointer"
               >
                 এখনই কোর্সটি কিনুন
               </button>
@@ -307,58 +269,62 @@ export function CoursePlayer({
           )}
         </div>
 
-        {/* Player Secondary Sub-Bar (Lesson Title & Quick Actions) */}
-        <div className="p-4 sm:p-6 border-b border-gray-100 dark:border-gray-800 flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-gray-50/50 dark:bg-gray-900/60">
+        {/* Lesson Header & Complete Toggle */}
+        <div className="p-4 sm:p-6 border-b border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-[#0E0E14]">
           <div>
             <div className="flex items-center gap-2 mb-1">
-              <span className="text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-brand-50 dark:bg-brand-950/60 text-brand-700 dark:text-brand-amber">
+              <span className="text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/25">
                 লেসন {currentIndex + 1} / {allLessons.length}
               </span>
               {activeLesson.isFreePreview && (
-                <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400">
+                <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/25">
                   ফ্রি প্রিভিউ
                 </span>
               )}
             </div>
-            <h1 className="text-lg sm:text-2xl font-bold text-gray-900 dark:text-white leading-tight">
-              {activeLesson.title}
-            </h1>
+            <h1 className="text-lg sm:text-2xl font-bold text-white leading-tight">{activeLesson.title}</h1>
           </div>
 
-          {/* Mark Complete CTA */}
-          {enrollmentId && (
+          {isEnrolled ? (
             <button
+              type="button"
               onClick={handleMarkComplete}
-              disabled={markingComplete}
               className={cn(
-                "flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl font-bold transition-all active:scale-[0.98] text-xs sm:text-sm shrink-0",
-                completedIds.has(activeLesson.id)
-                  ? "bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800"
-                  : "bg-brand-navy dark:bg-brand-amber text-white dark:text-gray-950 hover:opacity-90 shadow-sm"
+                'flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl font-bold transition-all active:scale-[0.98] text-xs sm:text-sm shrink-0 cursor-pointer',
+                completedSet.has(activeLesson.id)
+                  ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30'
+                  : 'bg-gradient-to-r from-[#FAAC01] to-[#F59E0B] text-gray-950 shadow-sm'
               )}
             >
-              <CheckCircle2 className={cn("w-4 h-4", completedIds.has(activeLesson.id) && "fill-emerald-600 text-white")} />
-              {completedIds.has(activeLesson.id) ? "সম্পন্ন হয়েছে" : "সম্পন্ন হিসেবে চিহ্নিত করুন"}
+              <CheckCircle2 className="w-4 h-4" />
+              {completedSet.has(activeLesson.id) ? 'সম্পন্ন হয়েছে' : 'সম্পন্ন হিসেবে চিহ্নিত করুন'}
             </button>
+          ) : (
+            <Link
+              href={`/checkout/${course.id}`}
+              className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#FAAC01] to-[#F59E0B] text-gray-950 font-extrabold text-xs sm:text-sm shrink-0 text-center"
+            >
+              সম্পূর্ণ কোর্স আনলক করুন
+            </Link>
           )}
         </div>
 
-        {/* Interactive Tabs Menu */}
-        <div className="px-4 sm:px-6 border-b border-gray-200 dark:border-gray-800 flex items-center gap-2 sm:gap-4 overflow-x-auto bg-white dark:bg-gray-900">
+        {/* Clean Functional Tabs (No fake PDF/ZIP download tab!) */}
+        <div className="px-4 sm:px-6 border-b border-white/10 flex items-center gap-2 sm:gap-4 overflow-x-auto bg-[#0A0E17]">
           {[
             { id: 'OVERVIEW', label: 'ওভারভিউ', icon: BookOpen },
-            { id: 'RESOURCES', label: 'রিসোর্স ও ফাইলস', icon: Download },
             { id: 'QNA', label: 'প্রশ্ন ও উত্তর (Q&A)', icon: MessageSquare },
             { id: 'NOTES', label: 'আমার নোটপ্যাড', icon: Bookmark },
           ].map((tab) => (
             <button
               key={tab.id}
+              type="button"
               onClick={() => setActiveTab(tab.id as any)}
               className={cn(
-                "flex items-center gap-2 py-3 px-3 text-xs sm:text-sm font-semibold border-b-2 whitespace-nowrap transition-colors relative",
+                'flex items-center gap-2 py-3 px-3 text-xs sm:text-sm font-semibold border-b-2 whitespace-nowrap transition-colors cursor-pointer',
                 activeTab === tab.id
-                  ? "border-brand-navy text-brand-navy dark:border-brand-amber dark:text-brand-amber"
-                  : "border-transparent text-gray-500 hover:text-gray-900 dark:hover:text-white"
+                  ? 'border-amber-400 text-amber-400'
+                  : 'border-transparent text-white/55 hover:text-white'
               )}
             >
               <tab.icon className="w-4 h-4" />
@@ -367,131 +333,76 @@ export function CoursePlayer({
           ))}
         </div>
 
-        {/* Tab Contents Area */}
+        {/* Tab Contents */}
         <div className="flex-1 p-4 sm:p-6 max-w-4xl w-full pb-24">
-          {/* TAB 1: OVERVIEW */}
           {activeTab === 'OVERVIEW' && (
             <div className="space-y-6">
               <div>
-                <h3 className="font-bold text-gray-900 dark:text-white text-base mb-2">লেকচার বিবরণ</h3>
+                <h3 className="font-bold text-white text-base mb-2">লেকচার বিবরণ</h3>
                 {activeLesson.description ? (
-                  <div 
-                    className="prose prose-gray dark:prose-invert max-w-none text-sm text-gray-700 dark:text-gray-300 leading-relaxed" 
-                    dangerouslySetInnerHTML={{ __html: activeLesson.description }} 
-                  />
+                  <p className="text-sm text-white/70 leading-relaxed">{activeLesson.description}</p>
                 ) : (
-                  <p className="text-sm text-gray-500 dark:text-gray-400">
-                    এই লেকচারে ডিপ্লোমা ইন ইঞ্জিনিয়ারিং বোর্ড সিলেবাসের মৌলিক ধারণাসমূহ ও বাস্তব উদাহরণ আলোচনা করা হয়েছে।
+                  <p className="text-sm text-white/65 leading-relaxed">
+                    এই লেকচারে বাংলাদেশ কারিগরি শিক্ষা বোর্ডের (BTEB) সিলেবাস অনুযায়ী মূল কনসেপ্ট, সূত্র এবং বোর্ড পরীক্ষার গুরুত্বপূর্ণ প্রশ্ন বিস্তারিত সমাধান করা হয়েছে।
                   </p>
                 )}
               </div>
 
-              {/* Course Instructor info */}
-              <div className="p-4 rounded-2xl bg-gray-50 dark:bg-gray-950 border border-gray-100 dark:border-gray-800 flex items-center gap-4">
-                <div className="w-12 h-12 rounded-full bg-brand-navy/10 dark:bg-brand-amber/10 text-brand-navy dark:text-brand-amber flex items-center justify-center font-bold text-base shrink-0">
-                  {course.instructorName ? course.instructorName.charAt(0) : 'D'}
+              <div className="p-4 rounded-2xl bg-[#0E0E14] border border-white/10 flex items-center gap-4">
+                <div className="w-12 h-12 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-400 flex items-center justify-center font-bold text-base shrink-0">
+                  {(course.instructorName || 'D').charAt(0)}
                 </div>
                 <div>
-                  <h4 className="font-bold text-gray-900 dark:text-white text-sm">
-                    {course.instructorName || 'Diploma Faculty'}
-                  </h4>
-                  <p className="text-xs text-gray-500 dark:text-gray-400">
-                    {course.instructorTitle || 'ডিপ্লোমা ইঞ্জিনিয়ারিং মেন্টর ও ফ্যাকাল্টি'}
-                  </p>
+                  <h4 className="font-bold text-white text-sm">{course.instructorName}</h4>
+                  <p className="text-xs text-white/55">{course.instructorTitle || 'ডিপ্লোমা ইঞ্জিনিয়ারিং মেন্টর'}</p>
                 </div>
               </div>
 
-              {/* Course certificate status banner if completed */}
-              {progressPercent === 100 && (
-                <div className="p-4 rounded-2xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 flex items-center justify-between gap-4">
+              {isEnrolled && progressPercent === 100 && (
+                <div className="p-4 rounded-2xl bg-emerald-950/40 border border-emerald-500/30 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                   <div className="flex items-center gap-3">
-                    <Award className="w-8 h-8 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                    <Award className="w-8 h-8 text-emerald-400 shrink-0" />
                     <div>
-                      <h4 className="font-bold text-emerald-900 dark:text-emerald-200 text-sm">
+                      <h4 className="font-bold text-emerald-200 text-sm">
                         অভিনন্দন! আপনি পুরো কোর্সটি ১০০% সম্পন্ন করেছেন!
                       </h4>
-                      <p className="text-xs text-emerald-700 dark:text-emerald-400">
-                        আপনার সার্টিফিকেট ড্যাশবোর্ড থেকে ডাউনলোড করতে পারবেন।
+                      <p className="text-xs text-emerald-300/80">
+                        আপনার ভেরিফাইড সার্টিফিকেট প্রস্তুত আছে।
                       </p>
                     </div>
                   </div>
-                  <button
-                    onClick={() => router.push(certificateNo ? `/verify-certificate/${certificateNo}` : '/dashboard')}
-                    className="min-h-[40px] px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl shrink-0 inline-flex items-center gap-1.5 touch-manipulation active:scale-[0.98]"
+                  <Link
+                    href={certificateNo ? `/verify-certificate/${certificateNo}` : '/dashboard'}
+                    className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs rounded-xl shrink-0 inline-flex items-center justify-center gap-1.5"
                   >
                     <Award className="w-4 h-4" />
                     <span>সার্টিফিকেট দেখুন</span>
-                  </button>
+                  </Link>
                 </div>
               )}
             </div>
           )}
 
-          {/* TAB 2: RESOURCES */}
-          {activeTab === 'RESOURCES' && (
-            <div className="space-y-4">
-              <h3 className="font-bold text-gray-900 dark:text-white text-base mb-3">লেকচার রিসোর্স ও প্র্যাকটিস ফাইলস</h3>
-              
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <a
-                  href="#"
-                  onClick={(e) => { e.preventDefault(); toast.info('লেকচার হ্যান্ডনোট পিডিএফ ডাউনলোড শুরু হয়েছে'); }}
-                  className="p-4 rounded-2xl border border-gray-200 dark:border-gray-800 hover:border-brand-500/50 dark:hover:border-brand-amber/50 bg-gray-50 dark:bg-gray-950 flex items-center justify-between transition-colors group"
-                >
-                  <div className="flex items-center gap-3">
-                    <FileText className="w-8 h-8 text-amber-500 shrink-0" />
-                    <div>
-                      <p className="text-sm font-bold text-gray-900 dark:text-white group-hover:text-brand-600 dark:group-hover:text-brand-amber">
-                        লেকচার হ্যান্ডনোট (PDF)
-                      </p>
-                      <p className="text-xs text-gray-400">PDF • ২.৪ মেগাবাইট</p>
-                    </div>
-                  </div>
-                  <Download className="w-5 h-5 text-gray-400 group-hover:text-brand-600 dark:group-hover:text-brand-amber" />
-                </a>
-
-                <a
-                  href="#"
-                  onClick={(e) => { e.preventDefault(); toast.info('বোর্ড প্রশ্ন সাজেশন ডাউনলোড শুরু হয়েছে'); }}
-                  className="p-4 rounded-2xl border border-gray-200 dark:border-gray-800 hover:border-brand-500/50 dark:hover:border-brand-amber/50 bg-gray-50 dark:bg-gray-950 flex items-center justify-between transition-colors group"
-                >
-                  <div className="flex items-center gap-3">
-                    <Code className="w-8 h-8 text-blue-500 shrink-0" />
-                    <div>
-                      <p className="text-sm font-bold text-gray-900 dark:text-white group-hover:text-brand-600 dark:group-hover:text-brand-amber">
-                        সোর্স কোড ও প্র্যাকটিস সেট
-                      </p>
-                      <p className="text-xs text-gray-400">ZIP • ১.১ মেগাবাইট</p>
-                    </div>
-                  </div>
-                  <Download className="w-5 h-5 text-gray-400 group-hover:text-brand-600 dark:group-hover:text-brand-amber" />
-                </a>
-              </div>
-            </div>
-          )}
-
-          {/* TAB 3: Q&A DISCUSSION */}
           {activeTab === 'QNA' && (
             <div className="space-y-6">
               <div>
-                <h3 className="font-bold text-gray-900 dark:text-white text-base mb-1">প্রশ্ন ও উত্তর ফোরাম</h3>
-                <p className="text-xs text-gray-500 dark:text-gray-400 mb-4">
-                  এই লেকচার নিয়ে কোনো প্রশ্ন থাকলে এখানে লিখুন। শিক্ষক বা সহপাঠীরা উত্তর প্রদান করবে।
+                <h3 className="font-bold text-white text-base mb-1">প্রশ্ন ও উত্তর ফোরাম</h3>
+                <p className="text-xs text-white/55 mb-4">
+                  এই লেকচার নিয়ে কোনো প্রশ্ন থাকলে এখানে লিখুন।
                 </p>
 
-                {/* Comment Box */}
-                <form onSubmit={handleAddComment} className="flex flex-col gap-2 mb-6">
+                <form onSubmit={handleAddComment} className="flex flex-col gap-2.5 mb-6">
                   <textarea
                     rows={3}
                     placeholder="আপনার প্রশ্ন বা মতামত এখানে লিখুন..."
-                    className="w-full p-3.5 rounded-2xl border border-gray-200 dark:border-gray-800 bg-gray-50 dark:bg-gray-950 text-gray-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/20"
+                    className="w-full p-3.5 rounded-2xl border border-white/10 bg-[#0E0E14] text-white text-sm focus:outline-none focus:border-amber-400"
                     value={newComment}
                     onChange={(e) => setNewComment(e.target.value)}
                   />
                   <div className="flex justify-end">
                     <button
                       type="submit"
-                      className="px-5 py-2 bg-brand-navy dark:bg-brand-amber text-white dark:text-gray-950 font-bold rounded-xl text-xs sm:text-sm hover:opacity-90 flex items-center gap-1.5 shadow-sm"
+                      className="px-5 py-2 bg-amber-500 hover:bg-amber-400 text-gray-950 font-bold rounded-xl text-xs sm:text-sm flex items-center gap-1.5 cursor-pointer"
                     >
                       <Send className="w-3.5 h-3.5" />
                       প্রশ্ন পাঠান
@@ -500,67 +411,66 @@ export function CoursePlayer({
                 </form>
               </div>
 
-              {/* Comments List */}
               <div className="space-y-3">
                 {comments.map((c) => (
-                  <div key={c.id} className="p-4 rounded-2xl bg-gray-50 dark:bg-gray-950 border border-gray-100 dark:border-gray-800">
+                  <div key={c.id} className="p-4 rounded-2xl bg-[#0E0E14] border border-white/10">
                     <div className="flex items-center justify-between mb-2">
                       <div className="flex items-center gap-2">
-                        <div className="w-7 h-7 rounded-full bg-brand-navy text-white flex items-center justify-center font-bold text-xs">
+                        <div className="w-7 h-7 rounded-full bg-amber-500/20 text-amber-300 flex items-center justify-center font-bold text-xs">
                           {c.avatar}
                         </div>
-                        <span className="font-bold text-xs sm:text-sm text-gray-900 dark:text-white">{c.author}</span>
+                        <span className="font-bold text-xs sm:text-sm text-white">{c.author}</span>
                         {c.role && (
-                          <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-brand-50 dark:bg-brand-950/60 text-brand-700 dark:text-brand-amber">
+                          <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/25">
                             {c.role}
                           </span>
                         )}
                       </div>
-                      <span className="text-[11px] text-gray-400">{c.time}</span>
+                      <span className="text-[11px] text-white/40">{c.time}</span>
                     </div>
-                    <p className="text-xs sm:text-sm text-gray-700 dark:text-gray-300 leading-relaxed pl-9">
-                      {c.text}
-                    </p>
+                    <p className="text-xs sm:text-sm text-white/75 leading-relaxed pl-9">{c.text}</p>
                   </div>
                 ))}
               </div>
             </div>
           )}
 
-          {/* TAB 4: MY NOTES */}
           {activeTab === 'NOTES' && (
             <div className="space-y-4">
               <div className="flex items-center justify-between">
                 <div>
-                  <h3 className="font-bold text-gray-900 dark:text-white text-base">আমার ব্যক্তিগত স্টাডি নোট</h3>
-                  <p className="text-xs text-gray-500 dark:text-gray-400">
-                    ক্লাস দেখার সময় প্রয়োজনীয় পয়েন্ট ও পরীক্ষার সাজেশন লিখে রাখুন (অটোসেভ হয়)।
+                  <h3 className="font-bold text-white text-base">আমার ব্যক্তিগত স্টাডি নোট</h3>
+                  <p className="text-xs text-white/55">
+                    ক্লাস দেখার সময় প্রয়োজনীয় পয়েন্ট ও সূত্র এখানে লিখে রাখুন।
                   </p>
                 </div>
                 <button
+                  type="button"
                   onClick={handleSaveNote}
-                  className="px-4 py-2 bg-brand-navy dark:bg-brand-amber text-white dark:text-gray-950 font-bold rounded-xl text-xs hover:opacity-90 shadow-sm"
+                  className="px-4 py-2 bg-amber-500 hover:bg-amber-400 text-gray-950 font-bold rounded-xl text-xs cursor-pointer"
                 >
                   নোট সেভ করুন
                 </button>
               </div>
 
               <textarea
-                rows={8}
-                placeholder="এখানে ক্লাসের গুরুত্বপূর্ণ নোট, সূত্র বা কোড পয়েন্ট লিখে রাখুন..."
-                className="w-full p-4 rounded-2xl border border-gray-200 dark:border-gray-800 bg-gray-50 dark:bg-gray-950 text-gray-900 dark:text-white text-sm font-sans focus:outline-none focus:ring-2 focus:ring-brand-500/20 leading-relaxed"
+                rows={7}
+                placeholder="এখানে ক্লাসের গুরুত্বপূর্ণ নোট, সূত্র বা পয়েন্ট লিখে রাখুন..."
+                className="w-full p-4 rounded-2xl border border-white/10 bg-[#0E0E14] text-white text-sm focus:outline-none focus:border-amber-400 leading-relaxed"
                 value={userNote}
                 onChange={(e) => setUserNote(e.target.value)}
               />
 
               {savedNotes.length > 0 && (
-                <div className="pt-4 border-t border-gray-100 dark:border-gray-800">
-                  <h4 className="font-bold text-xs text-gray-500 uppercase tracking-wider mb-2">সংরক্ষিত নোটস ({savedNotes.length})</h4>
+                <div className="pt-4 border-t border-white/10">
+                  <h4 className="font-bold text-xs text-white/50 uppercase tracking-wider mb-2">
+                    সংরক্ষিত নোটস ({savedNotes.length})
+                  </h4>
                   <div className="space-y-2">
                     {savedNotes.map((n) => (
-                      <div key={n.id} className="p-3 rounded-xl bg-gray-50 dark:bg-gray-950 border border-gray-100 dark:border-gray-800 text-xs">
-                        <p className="text-gray-700 dark:text-gray-300 line-clamp-2">{n.text}</p>
-                        <span className="text-[10px] text-gray-400 mt-1 block">{n.date}</span>
+                      <div key={n.id} className="p-3 rounded-xl bg-[#0E0E14] border border-white/10 text-xs">
+                        <p className="text-white/80 line-clamp-2">{n.text}</p>
+                        <span className="text-[10px] text-white/40 mt-1 block">{n.date}</span>
                       </div>
                     ))}
                   </div>
@@ -570,25 +480,27 @@ export function CoursePlayer({
           )}
         </div>
 
-        {/* Bottom Control Bar */}
-        <div className="sticky bottom-0 bg-white dark:bg-gray-900 border-t border-gray-200 dark:border-gray-800 p-3 sm:p-4 shrink-0 flex items-center justify-between shadow-[0_-4px_10px_rgba(0,0,0,0.05)] z-20">
+        {/* Bottom Prev/Next Controls */}
+        <div className="sticky bottom-0 bg-[#0A121E] border-t border-white/10 p-3 sm:p-4 shrink-0 flex items-center justify-between z-20">
           <button
+            type="button"
             onClick={() => hasPrev && handleLessonChange(allLessons[currentIndex - 1])}
             disabled={!hasPrev}
-            className="flex items-center gap-1.5 px-3 sm:px-4 py-2 text-gray-600 dark:text-gray-400 disabled:opacity-40 disabled:cursor-not-allowed hover:bg-gray-100 dark:hover:bg-gray-800 rounded-xl transition-colors font-medium text-xs sm:text-sm"
+            className="flex items-center gap-1.5 px-3 sm:px-4 py-2 text-white/75 disabled:opacity-35 hover:bg-white/10 rounded-xl transition-colors font-medium text-xs sm:text-sm cursor-pointer disabled:cursor-not-allowed"
           >
             <ChevronLeft className="w-4 h-4 sm:w-5 sm:h-5" />
             <span className="hidden sm:inline">পূর্ববর্তী লেসন</span>
           </button>
 
-          <div className="text-xs text-gray-500 dark:text-gray-400 font-semibold">
+          <div className="text-xs text-white/55 font-semibold">
             {currentIndex + 1} / {allLessons.length}
           </div>
 
           <button
+            type="button"
             onClick={() => hasNext && handleLessonChange(allLessons[currentIndex + 1])}
             disabled={!hasNext}
-            className="flex items-center gap-1.5 px-3 sm:px-4 py-2 text-gray-900 dark:text-white hover:text-brand-600 dark:hover:text-brand-amber disabled:opacity-40 disabled:cursor-not-allowed hover:bg-gray-100 dark:hover:bg-gray-800 rounded-xl transition-colors font-bold text-xs sm:text-sm"
+            className="flex items-center gap-1.5 px-3 sm:px-4 py-2 text-amber-400 disabled:opacity-35 hover:bg-white/10 rounded-xl transition-colors font-bold text-xs sm:text-sm cursor-pointer disabled:cursor-not-allowed"
           >
             <span className="hidden sm:inline">পরবর্তী লেসন</span>
             <ChevronRight className="w-4 h-4 sm:w-5 sm:h-5" />
@@ -598,93 +510,110 @@ export function CoursePlayer({
 
       {/* Curriculum Sidebar */}
       {!isTheaterMode && (
-        <aside className={cn(
-          "fixed lg:static top-0 right-0 w-[300px] sm:w-[340px] h-full bg-gray-50 dark:bg-gray-950 border-l border-gray-200 dark:border-gray-800 flex flex-col z-50 transform transition-transform duration-300 shadow-xl lg:shadow-none lg:translate-x-0",
-          isSidebarOpen ? "translate-x-0" : "translate-x-full"
-        )}>
-          {/* Sidebar Header */}
-          <div className="h-[56px] flex items-center justify-between px-4 border-b border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 shrink-0">
+        <aside
+          className={cn(
+            'fixed lg:static top-0 right-0 w-[300px] sm:w-[340px] h-full bg-[#0A121E] border-l border-white/10 flex flex-col z-50 transform transition-transform duration-300 shadow-2xl lg:shadow-none lg:translate-x-0',
+            isSidebarOpen ? 'translate-x-0' : 'translate-x-full'
+          )}
+        >
+          <div className="h-[56px] flex items-center justify-between px-4 border-b border-white/10 bg-[#0E1624] shrink-0">
             <div>
-              <h2 className="font-bold text-sm text-gray-900 dark:text-white">কোর্স কারিকুলাম</h2>
-              <p className="text-[11px] text-gray-500 dark:text-gray-400">{completedIds.size} / {allLessons.length} লেকচার সমাপ্ত</p>
+              <h2 className="font-bold text-sm text-white">কোর্স কারিকুলাম</h2>
+              <p className="text-[11px] text-white/50">
+                {completedSet.size} / {allLessons.length} লেকচার সমাপ্ত
+              </p>
             </div>
-            <button onClick={() => setIsSidebarOpen(false)} className="lg:hidden p-1.5 rounded-lg text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-800">
+            <button
+              type="button"
+              onClick={() => setIsSidebarOpen(false)}
+              className="lg:hidden p-1.5 rounded-lg text-white/60 hover:bg-white/10 cursor-pointer"
+            >
               <X className="w-5 h-5" />
             </button>
           </div>
 
-          {/* Overall Progress Meter in Sidebar */}
-          <div className="p-3 bg-white dark:bg-gray-900 border-b border-gray-100 dark:border-gray-800">
-            <div className="w-full bg-gray-100 dark:bg-gray-800 h-2 rounded-full overflow-hidden">
-              <div 
-                className="bg-emerald-500 h-full rounded-full transition-all duration-300"
+          <div className="p-3 bg-[#0A121E] border-b border-white/10">
+            <div className="w-full bg-white/10 h-2 rounded-full overflow-hidden">
+              <div
+                className="bg-gradient-to-r from-amber-500 to-emerald-400 h-full rounded-full transition-all duration-300"
                 style={{ width: `${progressPercent}%` }}
               />
             </div>
           </div>
 
-          {/* Modules & Lessons List */}
-          <div className="flex-1 overflow-y-auto divide-y divide-gray-100 dark:divide-gray-800">
-            {modules.map((module, i) => {
-              const isExpanded = expandedModules.has(module.id);
-              const moduleLessonsCount = module.lessons.length;
-              const moduleCompletedCount = module.lessons.filter(l => completedIds.has(l.id)).length;
+          <div className="flex-1 overflow-y-auto divide-y divide-white/10">
+            {course.modules.map((mod, i) => {
+              const isExpanded = expandedModules.has(mod.id);
+              const moduleCompletedCount = mod.lessons.filter((l) => completedSet.has(l.id)).length;
 
               return (
-                <div key={module.id} className="bg-white dark:bg-gray-900">
+                <div key={mod.id}>
                   <button
-                    onClick={() => toggleModule(module.id)}
-                    className="w-full flex items-center justify-between p-3.5 bg-gray-50/70 hover:bg-gray-100 dark:bg-gray-800/60 dark:hover:bg-gray-800 transition-colors text-left"
+                    type="button"
+                    onClick={() => toggleModule(mod.id)}
+                    className="w-full flex items-center justify-between p-3.5 bg-[#0E1624]/80 hover:bg-white/5 transition-colors text-left cursor-pointer"
                   >
                     <div className="pr-2">
-                      <span className="font-bold text-xs sm:text-sm text-gray-900 dark:text-white block">
-                        মডিউল {i + 1}: {module.title}
+                      <span className="font-bold text-xs sm:text-sm text-white block">
+                        মডিউল {i + 1}: {mod.title}
                       </span>
-                      <span className="text-[11px] text-gray-400">
-                        {moduleCompletedCount}/{moduleLessonsCount} সম্পন্ন
+                      <span className="text-[11px] text-white/45">
+                        {moduleCompletedCount}/{mod.lessons.length} সম্পন্ন
                       </span>
                     </div>
-                    <ChevronDown className={cn("w-4 h-4 text-gray-400 transition-transform shrink-0", isExpanded && "rotate-180")} />
+                    <ChevronDown
+                      className={cn('w-4 h-4 text-white/45 transition-transform shrink-0', isExpanded && 'rotate-180')}
+                    />
                   </button>
-                  
+
                   {isExpanded && (
-                    <div className="flex flex-col">
-                      {module.lessons.map((lesson) => {
+                    <div className="flex flex-col bg-[#080E18]">
+                      {mod.lessons.map((lesson) => {
                         const isActive = activeLesson.id === lesson.id;
-                        const isCompleted = completedIds.has(lesson.id);
+                        const isCompleted = completedSet.has(lesson.id);
                         const isLocked = !canAccessAll && !lesson.isFreePreview;
-                        
+
                         return (
                           <button
                             key={lesson.id}
+                            type="button"
                             onClick={() => handleLessonChange(lesson)}
                             className={cn(
-                              "w-full flex items-start gap-3 p-3 text-left transition-colors border-l-4",
-                              isActive 
-                                ? "bg-brand-50/90 dark:bg-brand-950/60 border-brand-600 dark:border-brand-amber" 
-                                : "border-transparent hover:bg-gray-50 dark:hover:bg-gray-800/40",
-                              isLocked && "opacity-60"
+                              'w-full flex items-start gap-3 p-3 text-left transition-colors border-l-4 cursor-pointer',
+                              isActive
+                                ? 'bg-amber-500/10 border-amber-400'
+                                : 'border-transparent hover:bg-white/5',
+                              isLocked && 'opacity-55'
                             )}
                           >
                             <div className="mt-0.5 shrink-0">
                               {isCompleted ? (
-                                <CheckCircle2 className="w-4 h-4 text-emerald-500 fill-emerald-50 dark:fill-emerald-950" />
+                                <CheckCircle2 className="w-4 h-4 text-emerald-400" />
                               ) : isLocked ? (
-                                <Lock className="w-4 h-4 text-gray-400" />
+                                <Lock className="w-4 h-4 text-white/40" />
                               ) : (
-                                <PlayCircle className={cn("w-4 h-4", isActive ? "text-brand-600 dark:text-brand-amber" : "text-gray-400")} />
+                                <PlayCircle className={cn('w-4 h-4', isActive ? 'text-amber-400' : 'text-white/50')} />
                               )}
                             </div>
                             <div className="flex flex-col min-w-0 flex-1">
-                              <span className={cn(
-                                "text-xs leading-snug line-clamp-2",
-                                isActive ? "font-bold text-brand-700 dark:text-brand-amber" : "text-gray-700 dark:text-gray-300"
-                              )}>
+                              <span
+                                className={cn(
+                                  'text-xs leading-snug line-clamp-2',
+                                  isActive ? 'font-bold text-amber-300' : 'text-white/80'
+                                )}
+                              >
                                 {lesson.title}
                               </span>
-                              {lesson.isFreePreview && !canAccessAll && (
-                                <span className="text-[9px] uppercase font-bold text-brand-amber mt-1 tracking-wider">ফ্রি প্রিভিউ</span>
-                              )}
+                              <div className="flex items-center gap-2 mt-1">
+                                {lesson.durationText && (
+                                  <span className="text-[10px] text-white/40">{lesson.durationText}</span>
+                                )}
+                                {lesson.isFreePreview && !canAccessAll && (
+                                  <span className="text-[9px] uppercase font-bold text-amber-400 tracking-wider">
+                                    ফ্রি প্রিভিউ
+                                  </span>
+                                )}
+                              </div>
                             </div>
                           </button>
                         );
@@ -697,7 +626,6 @@ export function CoursePlayer({
           </div>
         </aside>
       )}
-
     </div>
   );
 }

@@ -2,20 +2,21 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Home, BookOpen, Award, FileText, LogIn, LayoutDashboard } from 'lucide-react';
+import { Home, BookOpen, Award, Calculator, LogIn, LayoutDashboard, ShieldCheck } from 'lucide-react';
+import { useDemoStore } from '@/lib/demo-store';
 
-interface MobileBottomNavProps {
-  user?: any;
-}
-
-export function MobileBottomNav({ user }: MobileBottomNavProps) {
+export function MobileBottomNav() {
+  const { currentUser } = useDemoStore();
   const pathname = usePathname();
   const normalizedPathname = (pathname || '/').replace(/\/+$/, '') || '/';
 
-  // Hide in distraction-free classroom or admin panel
   if (normalizedPathname.startsWith('/learn') || normalizedPathname.startsWith('/admin')) {
     return null;
   }
+
+  const accountHref = currentUser ? (currentUser.type === 'ADMIN' ? '/admin' : '/dashboard') : '/login';
+  const accountLabel = currentUser ? (currentUser.type === 'ADMIN' ? 'অ্যাডমিন' : 'ড্যাশবোর্ড') : 'লগইন';
+  const AccountIcon = currentUser ? (currentUser.type === 'ADMIN' ? ShieldCheck : LayoutDashboard) : LogIn;
 
   const navItems = [
     {
@@ -37,23 +38,23 @@ export function MobileBottomNav({ user }: MobileBottomNavProps) {
       isActive: normalizedPathname.startsWith('/exams'),
     },
     {
-      label: 'বই ও নোট',
-      href: '/ebooks',
-      icon: FileText,
-      isActive: normalizedPathname.startsWith('/ebooks'),
+      label: 'সিজিপিএ',
+      href: '/cgpa-calculator',
+      icon: Calculator,
+      isActive: normalizedPathname.startsWith('/cgpa-calculator'),
     },
     {
-      label: user ? 'ড্যাশবোর্ড' : 'লগইন',
-      href: user ? '/dashboard' : '/login',
-      icon: user ? LayoutDashboard : LogIn,
-      isActive: user 
-        ? normalizedPathname.startsWith('/dashboard') 
-        : (normalizedPathname.startsWith('/login') || normalizedPathname.startsWith('/register')),
+      label: accountLabel,
+      href: accountHref,
+      icon: AccountIcon,
+      isActive: currentUser
+        ? normalizedPathname.startsWith('/dashboard') || normalizedPathname.startsWith('/admin')
+        : normalizedPathname.startsWith('/login') || normalizedPathname.startsWith('/register'),
     },
   ];
 
   return (
-    <nav 
+    <nav
       aria-label="Mobile Navigation"
       className="fixed bottom-0 left-0 right-0 z-40 lg:hidden bg-[#0A121E] border-t border-white/10 shadow-[0_-4px_20px_rgba(0,0,0,0.5)] transform-gpu will-change-transform"
       style={{
@@ -74,7 +75,6 @@ export function MobileBottomNav({ user }: MobileBottomNavProps) {
                 active ? 'text-amber-400' : 'text-white/60 hover:text-white/80'
               }`}
             >
-              {/* Active subtle top indicator bar */}
               {active && (
                 <span className="absolute top-0 inset-x-3 h-0.5 rounded-full bg-gradient-to-r from-amber-500 to-[#FAAC01]" />
               )}

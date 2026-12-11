@@ -1,78 +1,39 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
-import { Loader2, Sparkles } from 'lucide-react';
+import { Sparkles } from 'lucide-react';
 import { toast } from 'sonner';
+import { useDemoStore } from '@/lib/demo-store';
 
-export default function RegisterPage() {
+function RegisterFormContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const nextUrl = searchParams.get('next');
-  const [loading, setLoading] = useState(false);
+  const { register } = useDemoStore();
   const [formData, setFormData] = useState({ name: '', email: '', phone: '', password: '' });
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    setLoading(true);
-
-    try {
-      let res: Response | null = null;
-      let data: any = null;
-
-      try {
-        res = await fetch('/api/auth/register', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(formData),
-        });
-        if (res && res.headers.get('content-type')?.includes('application/json')) {
-          data = await res.json();
-        }
-      } catch {
-        // Network or fetch error
-      }
-
-      if (res && res.ok && data) {
-        toast.success('অ্যাকাউন্ট সফলভাবে তৈরি হয়েছে!');
-        router.push(nextUrl || '/dashboard');
-        router.refresh();
-        return;
-      }
-
-      if (res && !res.ok && data?.error) {
-        throw new Error(data.error);
-      }
-
-      // Fallback for static host
-      const mockUser = {
-        name: formData.name || 'Diploma Student',
-        email: formData.email,
-        type: 'STUDENT',
-      };
-      if (typeof window !== 'undefined') {
-        localStorage.setItem('dh_session_user', JSON.stringify(mockUser));
-      }
-      toast.success('অ্যাকাউন্ট সফলভাবে তৈরি হয়েছে!');
-      router.push(nextUrl || '/dashboard');
-    } catch (err: any) {
-      toast.error(err.message || 'রেজিস্ট্রেশন সম্পন্ন করা যায়নি। অনুগ্রহ করে আবার চেষ্টা করুন।');
-    } finally {
-      setLoading(false);
+    const res = register(formData);
+    if (!res.ok) {
+      toast.error(res.error || 'রেজিস্ট্রেশন সম্পন্ন করা যায়নি');
+      return;
     }
+    toast.success('অ্যাকাউন্ট সফলভাবে তৈরি ও সিঙ্ক হয়েছে!');
+    router.push(nextUrl || '/dashboard');
   };
 
   return (
-    <div className="relative min-h-[80vh] flex items-center justify-center bg-[#070707] text-white px-4 py-12 md:py-16 overflow-x-hidden">
-      {/* Desktop celestial ambient lights */}
-      <div 
-        aria-hidden="true" 
-        className="hidden md:block pointer-events-none absolute inset-0 -z-10" 
+    <div className="relative min-h-[85vh] flex items-center justify-center bg-[#070707] text-white px-4 pt-24 pb-16 overflow-x-hidden">
+      <div
+        aria-hidden="true"
+        className="hidden md:block pointer-events-none absolute inset-0 -z-10"
         style={{
           background: `radial-gradient(ellipse 50% 40% at 50% 20%, rgba(250,172,1,0.12), transparent 70%),
-                       radial-gradient(ellipse 40% 30% at 80% 80%, rgba(255,255,255,0.03), transparent 60%)`
-        }} 
+                       radial-gradient(ellipse 40% 30% at 80% 80%, rgba(255,255,255,0.03), transparent 60%)`,
+        }}
       />
 
       <div className="w-full max-w-md bg-[#0E0E14] rounded-2xl sm:rounded-3xl shadow-xl border border-white/[0.08] p-6 sm:p-8">
@@ -92,14 +53,14 @@ export default function RegisterPage() {
 
         <form onSubmit={handleSubmit} className="flex flex-col gap-4">
           <div>
-            <label htmlFor="register-name" className="block text-xs font-semibold text-white/80 mb-1.5">আপনার নাম</label>
+            <label htmlFor="register-name" className="block text-xs font-semibold text-white/80 mb-1.5">
+              আপনার নাম
+            </label>
             <input
               type="text"
               id="register-name"
-              name="name"
-              autoComplete="name"
               required
-              className="w-full min-h-[44px] px-4 py-2.5 rounded-xl border border-white/10 bg-[#14141E] text-white placeholder:text-white/30 focus:outline-none focus:border-amber-400 focus:ring-2 focus:ring-amber-400/20 text-base sm:text-sm transition-colors"
+              className="w-full min-h-[44px] px-4 py-2.5 rounded-xl border border-white/10 bg-[#14141E] text-white placeholder:text-white/30 focus:outline-none focus:border-amber-400 text-base sm:text-sm"
               placeholder="আরিফুল ইসলাম"
               value={formData.name}
               onChange={(e) => setFormData({ ...formData, name: e.target.value })}
@@ -107,14 +68,14 @@ export default function RegisterPage() {
           </div>
 
           <div>
-            <label htmlFor="register-email" className="block text-xs font-semibold text-white/80 mb-1.5">ইমেইল এড্রেস</label>
+            <label htmlFor="register-email" className="block text-xs font-semibold text-white/80 mb-1.5">
+              ইমেইল এড্রেস
+            </label>
             <input
               type="email"
               id="register-email"
-              name="email"
-              autoComplete="email"
               required
-              className="w-full min-h-[44px] px-4 py-2.5 rounded-xl border border-white/10 bg-[#14141E] text-white placeholder:text-white/30 focus:outline-none focus:border-amber-400 focus:ring-2 focus:ring-amber-400/20 text-base sm:text-sm transition-colors"
+              className="w-full min-h-[44px] px-4 py-2.5 rounded-xl border border-white/10 bg-[#14141E] text-white placeholder:text-white/30 focus:outline-none focus:border-amber-400 text-base sm:text-sm"
               placeholder="student@example.com"
               value={formData.email}
               onChange={(e) => setFormData({ ...formData, email: e.target.value })}
@@ -122,13 +83,13 @@ export default function RegisterPage() {
           </div>
 
           <div>
-            <label htmlFor="register-phone" className="block text-xs font-semibold text-white/80 mb-1.5">মোবাইল নম্বর</label>
+            <label htmlFor="register-phone" className="block text-xs font-semibold text-white/80 mb-1.5">
+              মোবাইল নম্বর
+            </label>
             <input
               type="tel"
               id="register-phone"
-              name="phone"
-              autoComplete="tel"
-              className="w-full min-h-[44px] px-4 py-2.5 rounded-xl border border-white/10 bg-[#14141E] text-white placeholder:text-white/30 focus:outline-none focus:border-amber-400 focus:ring-2 focus:ring-amber-400/20 text-base sm:text-sm transition-colors font-mono"
+              className="w-full min-h-[44px] px-4 py-2.5 rounded-xl border border-white/10 bg-[#14141E] text-white placeholder:text-white/30 focus:outline-none focus:border-amber-400 text-base sm:text-sm font-mono"
               placeholder="017XXXXXXXX"
               value={formData.phone}
               onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
@@ -136,15 +97,15 @@ export default function RegisterPage() {
           </div>
 
           <div>
-            <label htmlFor="register-password" className="block text-xs font-semibold text-white/80 mb-1.5">পাসওয়ার্ড (কমপক্ষে ৬ অক্ষর)</label>
+            <label htmlFor="register-password" className="block text-xs font-semibold text-white/80 mb-1.5">
+              পাসওয়ার্ড (কমপক্ষে ৬ অক্ষর)
+            </label>
             <input
               type="password"
               id="register-password"
-              name="password"
-              autoComplete="new-password"
               required
               minLength={6}
-              className="w-full min-h-[44px] px-4 py-2.5 rounded-xl border border-white/10 bg-[#14141E] text-white placeholder:text-white/30 focus:outline-none focus:border-amber-400 focus:ring-2 focus:ring-amber-400/20 text-base sm:text-sm transition-colors"
+              className="w-full min-h-[44px] px-4 py-2.5 rounded-xl border border-white/10 bg-[#14141E] text-white placeholder:text-white/30 focus:outline-none focus:border-amber-400 text-base sm:text-sm"
               placeholder="••••••••"
               value={formData.password}
               onChange={(e) => setFormData({ ...formData, password: e.target.value })}
@@ -153,18 +114,17 @@ export default function RegisterPage() {
 
           <button
             type="submit"
-            disabled={loading}
-            className="w-full min-h-[46px] mt-2 bg-gradient-to-r from-[#FAAC01] to-[#F59E0B] hover:from-[#F59E0B] hover:to-[#D97706] text-gray-950 font-extrabold rounded-xl px-4 py-3 active:scale-[0.98] transition-all disabled:opacity-50 flex items-center justify-center text-sm shadow-md shadow-amber-500/20 cursor-pointer touch-manipulation"
+            className="w-full min-h-[46px] mt-2 bg-gradient-to-r from-[#FAAC01] to-[#F59E0B] hover:from-[#F59E0B] hover:to-[#D97706] text-gray-950 font-extrabold rounded-xl px-4 py-3 active:scale-[0.98] transition-all flex items-center justify-center text-sm shadow-md shadow-amber-500/20 cursor-pointer"
           >
-            {loading ? <Loader2 className="w-5 h-5 animate-spin text-gray-950" /> : 'অ্যাকাউন্ট তৈরি করুন'}
+            অ্যাকাউন্ট তৈরি করুন
           </button>
         </form>
 
         <p className="text-center text-xs sm:text-sm text-white/60 mt-6">
           ইতিমধ্যে অ্যাকাউন্ট আছে?{' '}
-          <Link 
-            href={nextUrl ? `/login?next=${encodeURIComponent(nextUrl)}` : '/login'} 
-            className="text-amber-400 font-bold hover:underline" 
+          <Link
+            href={nextUrl ? `/login?next=${encodeURIComponent(nextUrl)}` : '/login'}
+            className="text-amber-400 font-bold hover:underline"
             prefetch={false}
           >
             লগইন করুন
@@ -172,5 +132,13 @@ export default function RegisterPage() {
         </p>
       </div>
     </div>
+  );
+}
+
+export default function RegisterPage() {
+  return (
+    <Suspense fallback={<div className="min-h-screen bg-[#070707]" />}>
+      <RegisterFormContent />
+    </Suspense>
   );
 }
