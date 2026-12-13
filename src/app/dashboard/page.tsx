@@ -9,6 +9,8 @@ import {
   BookOpen,
   CheckCircle2,
   Clock,
+  Eye,
+  EyeOff,
   GraduationCap,
   KeyRound,
   LogOut,
@@ -33,6 +35,8 @@ function StudentDashboardContent() {
 
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [showNewPw, setShowNewPw] = useState(false);
+  const [showConfirmPw, setShowConfirmPw] = useState(false);
   const [pwMessage, setPwMessage] = useState<{
     type: "ok" | "err";
     text: string;
@@ -113,65 +117,7 @@ function StudentDashboardContent() {
             </Link>
           </div>
         </div>
-        {/* Student Password Change */}
-      <section className="mt-10 max-w-md rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs">
-        <div className="flex items-center gap-2">
-          <KeyRound className="h-4 w-4 text-[#C97F0A]" />
-          <h2 className="font-heading text-base font-bold text-[#0B1628]">
-            পাসওয়ার্ড পরিবর্তন করুন
-          </h2>
-        </div>
-
-        <form onSubmit={handlePasswordChange} className="mt-4 space-y-3">
-          <div>
-            <label className="block text-xs font-bold text-slate-700">
-              নতুন পাসওয়ার্ড
-            </label>
-            <input
-              type="password"
-              required
-              minLength={6}
-              value={newPassword}
-              onChange={(e) => setNewPassword(e.target.value)}
-              placeholder="কমপক্ষে ৬ অক্ষর"
-              className="mt-1 min-h-[42px] w-full rounded-xl border border-slate-300 px-3.5 text-sm outline-none focus:border-[#0B1628]"
-            />
-          </div>
-
-          <div>
-            <label className="block text-xs font-bold text-slate-700">
-              পাসওয়ার্ড নিশ্চিত করুন
-            </label>
-            <input
-              type="password"
-              required
-              minLength={6}
-              value={confirmPassword}
-              onChange={(e) => setConfirmPassword(e.target.value)}
-              placeholder="আবার লিখুন"
-              className="mt-1 min-h-[42px] w-full rounded-xl border border-slate-300 px-3.5 text-sm outline-none focus:border-[#0B1628]"
-            />
-          </div>
-
-          {pwMessage && (
-            <p
-              className={`text-xs font-bold ${
-                pwMessage.type === "ok" ? "text-emerald-700" : "text-red-600"
-              }`}
-            >
-              {pwMessage.text}
-            </p>
-          )}
-
-          <button
-            type="submit"
-            className="min-h-[44px] w-full rounded-xl bg-[#0B1628] text-sm font-bold text-[#F5A623]"
-          >
-            পাসওয়ার্ড আপডেট করুন
-          </button>
-        </form>
-      </section>
-    </main>
+      </main>
     );
   }
 
@@ -408,6 +354,7 @@ function StudentDashboardContent() {
           </div>
         )}
       </section>
+
       {/* Student Password Change */}
       <section className="mt-10 max-w-md rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs">
         <div className="flex items-center gap-2">
@@ -422,30 +369,58 @@ function StudentDashboardContent() {
             <label className="block text-xs font-bold text-slate-700">
               নতুন পাসওয়ার্ড
             </label>
-            <input
-              type="password"
-              required
-              minLength={6}
-              value={newPassword}
-              onChange={(e) => setNewPassword(e.target.value)}
-              placeholder="কমপক্ষে ৬ অক্ষর"
-              className="mt-1 min-h-[42px] w-full rounded-xl border border-slate-300 px-3.5 text-sm outline-none focus:border-[#0B1628]"
-            />
+            <div className="relative mt-1">
+              <input
+                type={showNewPw ? "text" : "password"}
+                required
+                minLength={6}
+                value={newPassword}
+                onChange={(e) => setNewPassword(e.target.value)}
+                placeholder="কমপক্ষে ৬ অক্ষর"
+                className="min-h-[42px] w-full rounded-xl border border-slate-300 pr-10 pl-3.5 text-sm outline-none focus:border-[#0B1628]"
+              />
+              <button
+                type="button"
+                onClick={() => setShowNewPw((v) => !v)}
+                aria-label={showNewPw ? "পাসওয়ার্ড লুকান" : "পাসওয়ার্ড দেখুন"}
+                className="absolute top-1/2 right-3 -translate-y-1/2 text-slate-400"
+              >
+                {showNewPw ? (
+                  <EyeOff className="h-4 w-4" />
+                ) : (
+                  <Eye className="h-4 w-4" />
+                )}
+              </button>
+            </div>
           </div>
 
           <div>
             <label className="block text-xs font-bold text-slate-700">
               পাসওয়ার্ড নিশ্চিত করুন
             </label>
-            <input
-              type="password"
-              required
-              minLength={6}
-              value={confirmPassword}
-              onChange={(e) => setConfirmPassword(e.target.value)}
-              placeholder="আবার লিখুন"
-              className="mt-1 min-h-[42px] w-full rounded-xl border border-slate-300 px-3.5 text-sm outline-none focus:border-[#0B1628]"
-            />
+            <div className="relative mt-1">
+              <input
+                type={showConfirmPw ? "text" : "password"}
+                required
+                minLength={6}
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+                placeholder="আবার লিখুন"
+                className="min-h-[42px] w-full rounded-xl border border-slate-300 pr-10 pl-3.5 text-sm outline-none focus:border-[#0B1628]"
+              />
+              <button
+                type="button"
+                onClick={() => setShowConfirmPw((v) => !v)}
+                aria-label={showConfirmPw ? "পাসওয়ার্ড লুকান" : "পাসওয়ার্ড দেখুন"}
+                className="absolute top-1/2 right-3 -translate-y-1/2 text-slate-400"
+              >
+                {showConfirmPw ? (
+                  <EyeOff className="h-4 w-4" />
+                ) : (
+                  <Eye className="h-4 w-4" />
+                )}
+              </button>
+            </div>
           </div>
 
           {pwMessage && (

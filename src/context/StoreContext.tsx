@@ -239,19 +239,30 @@ async function postStoreAction(
         .trim()
         .toLowerCase();
       const existing = next.users.find((u) => u.email.toLowerCase() === email);
-      const account: UserAccount = existing ?? {
-        id: `usr_${Date.now()}`,
-        fullName: String(payload?.fullName || payload?.name || "শিক্ষার্থী"),
-        email,
-        phone: String(payload?.phone || "দেওয়া হয়নি"),
-        department: String(payload?.department || "Computer Science & Technology (CST)"),
-        provider: action === "loginWithGoogle" ? "google" : "email",
-        role: "customer",
-        isBanned: false,
-        activeSessionId: `sess_${Date.now()}`,
-        joinedAt: new Date().toISOString(),
-      };
-      if (!existing) next.users = [account, ...next.users];
+      const account: UserAccount = existing
+        ? {
+            ...existing,
+            fullName: String(payload?.fullName || payload?.name || existing.fullName),
+            phone: String(payload?.phone || existing.phone),
+            department: String(payload?.department || existing.department),
+          }
+        : {
+            id: `usr_${Date.now()}`,
+            fullName: String(payload?.fullName || payload?.name || "শিক্ষার্থী"),
+            email,
+            phone: String(payload?.phone || "দেওয়া হয়নি"),
+            department: String(
+              payload?.department || "Computer Science & Technology (CST)"
+            ),
+            provider: action === "loginWithGoogle" ? "google" : "email",
+            role: "customer",
+            isBanned: false,
+            activeSessionId: `sess_${Date.now()}`,
+            joinedAt: new Date().toISOString(),
+          };
+      next.users = existing
+        ? next.users.map((u) => (u.id === existing.id ? account : u))
+        : [account, ...next.users];
       extra = { account };
     } else if (action === "approveOrder") {
       next.orders = next.orders.map((o) =>
@@ -260,34 +271,161 @@ async function postStoreAction(
     } else if (action === "rejectOrder") {
       next.orders = next.orders.map((o) =>
         o.id === payload?.orderId
-          ? { ...o, status: "rejected", rejectionReason: String(payload?.reason || "") }
+          ? {
+              ...o,
+              status: "rejected",
+              rejectionReason: String(payload?.reason || ""),
+            }
           : o
       );
     } else if (action === "toggleBanUser") {
       next.users = next.users.map((u) =>
         u.id === payload?.userId ? { ...u, isBanned: !u.isBanned } : u
       );
+    } else if (action === "toggleUserRole") {
+      next.users = next.users.map((u) =>
+        u.id === payload?.userId
+          ? { ...u, role: u.role === "admin" ? "customer" : "admin" }
+          : u
+      );
+    } else if (action === "deleteUser") {
+      next.users = next.users.filter((u) => u.id !== payload?.userId);
+    } else if (action === "addBook") {
+      const title = String(payload?.title || "").trim();
+      const shortTitle = String(payload?.shortTitle || title).trim();
+      const slugBase = shortTitle
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-|-$/g, "");
+      const topics = Array.isArray(payload?.topics)
+        ? (payload.topics as string[])
+        : [];
+      const book: BookProduct = {
+        id: String(payload?.id || `book-${Date.now()}`),
+        slug: slugBase
+          ? `${slugBase}-${Date.now().toString().slice(-4)}`
+          : `book-${Date.now()}`,
+        title,
+        shortTitle,
+        subtitle: String(
+          payload?.subtitle || "১ম সেমিস্টার সাজেশন ও হ্যান্ডনোটস।"
+        ),
+        subjectCode: String(payload?.subjectCode || "25900"),
+        priceBdt: Number(payload?.priceBdt) || 100,
+        totalPages: Number(payload?.totalPages) || 40,
+        topics,
+        coverColor: String(payload?.coverColor || "#0B1628"),
+        coverImageUrl: payload?.coverImageUrl
+          ? String(payload.coverImageUrl)
+          : undefined,
+        pdfFileName: payload?.pdfFileName
+          ? String(payload.pdfFileName)
+          : undefined,
+        hasUploadedPdf: Boolean(payload?.hasUploadedPdf),
+        pages: [
+          {
+            pageNumber: 1,
+            heading: `${title} — ভূমিকা`,
+            subheading: "ডিপ্লোমা ১ম সেমিস্টার সাজেশন ও হ্যান্ডনোটস",
+            lines:
+              topics.length > 0
+                ? topics
+                : ["ডিপ্লোমা ১ম সেমিস্টার সাজেশন ও হ্যান্ডনোটস।"],
+          },
+        ],
+      };
+      next.books = [book, ...next.books];
+      extra = { book };
+    } else if (action === "updateBook") {
+      const bookId = String(payload?.bookId || "");
+      const input = (payload?.input || {}) as Partial<BookProduct>;
+      next.books = next.books.map((b) =>
+        b.id === bookId ? { ...b, ...input, id: b.id, slug: b.slug } : b
+      );
+    } else if (action === "deleteBook") {
+      next.books = next.books.filter((b) => b.id !== payload?.bookId);
     } else if (action === "submitOrder") {
-      const items = Array.isArray(payload?.items) ? payload.items : [];
+      const buyerEmail = String(payload?.buyerEmail || "")
+        .trim()
+        .toLowerCase();
+      const existingUser = next.users.find(
+        (u) => u.email.toLowerCase() === buyerEmail
+      );
+      if (existingUser?.isBanned) {
+        return { ok: false, error: "আপনার অ্যাকাউন্ট ব্যান করা হয়েছে।" };
+      }
+      const normalizedTrx = String(payload?.trxId || "")
+        .trim()
+        .toUpperCase();
+      if (normalizedTrx.length < 5) {
+        return { ok: false, error: "সঠিক Transaction ID (TrxID) লিখুন।" };
+      }
+      const duplicate = next.orders.some(
+        (o) =>
+          o.trxId.toUpperCase() === normalizedTrx && o.status !== "rejected"
+      );
+      if (duplicate) {
+        return { ok: false, error: "এই TrxID দিয়ে আগেই অর্ডার করা হয়েছে।" };
+      }
+      const items = (
+        Array.isArray(payload?.items) ? payload.items : []
+      ) as OrderBookItem[];
+      if (items.length === 0) {
+        return { ok: false, error: "অর্ডারে কোনো বই পাওয়া যায়নি।" };
+      }
+      const buyerName = String(payload?.buyerName || "").trim();
+      const buyerPhone = String(payload?.buyerPhone || "").trim();
+      const buyerDepartment = String(
+        payload?.buyerDepartment || "Computer Science & Technology (CST)"
+      ).trim();
+
+      const account: UserAccount = existingUser
+        ? {
+            ...existingUser,
+            fullName: buyerName || existingUser.fullName,
+            phone: buyerPhone || existingUser.phone,
+            department: buyerDepartment || existingUser.department,
+          }
+        : {
+            id: `usr_${Date.now()}`,
+            fullName: buyerName,
+            email: buyerEmail,
+            phone: buyerPhone,
+            department: buyerDepartment,
+            provider: "email",
+            role: "customer",
+            isBanned: false,
+            activeSessionId: `sess_${Date.now()}`,
+            joinedAt: new Date().toISOString(),
+          };
+
+      const combinedTitle =
+        items.length === 1
+          ? items[0].bookTitle
+          : `${items[0].bookTitle} + আরও ${items.length - 1}টি বই`;
+
       const order: OrderRecord = {
         id: `ord-${Date.now()}`,
         orderCode: `DH-${Math.floor(1000 + Math.random() * 9000)}`,
-        userId: `usr_${Date.now()}`,
-        userName: String(payload?.buyerName || ""),
-        userEmail: String(payload?.buyerEmail || "").toLowerCase(),
-        userPhone: String(payload?.buyerPhone || ""),
+        userId: account.id,
+        userName: account.fullName,
+        userEmail: account.email,
+        userPhone: account.phone,
         items,
-        bookIds: items.map((i: { bookId: string }) => i.bookId),
-        bookTitle: items[0]?.bookTitle || "Book",
-        amountBdt: items.reduce((s: number, i: { priceBdt: number }) => s + Number(i.priceBdt || 0), 0),
+        bookIds: items.map((i) => i.bookId),
+        bookTitle: combinedTitle,
+        amountBdt: items.reduce((s, i) => s + Number(i.priceBdt || 0), 0),
         paymentMethod: (payload?.paymentMethod as PaymentMethod) || "bkash",
         senderNumber: String(payload?.senderNumber || ""),
-        trxId: String(payload?.trxId || "").toUpperCase(),
+        trxId: normalizedTrx,
         status: "pending",
         createdAt: new Date().toISOString(),
       };
+      next.users = existingUser
+        ? next.users.map((u) => (u.id === existingUser.id ? account : u))
+        : [account, ...next.users];
       next.orders = [order, ...next.orders];
-      extra = { order };
+      extra = { order, account };
     } else if (action === "setSiteOffline") {
       next.siteControl = {
         ...next.siteControl,
@@ -297,6 +435,33 @@ async function postStoreAction(
             ? String(payload.message)
             : next.siteControl.offlineMessage,
       };
+    } else if (action === "updateAdminCredentials") {
+      const nextEmail = String(payload?.email || "").trim();
+      const nextPass = String(payload?.password || "").trim();
+      next.siteControl = {
+        ...next.siteControl,
+        adminEmail: nextEmail || next.siteControl.adminEmail,
+        adminPassword: nextPass || next.siteControl.adminPassword,
+      };
+    } else if (action === "updateDevCredentials") {
+      const nextEmail = String(payload?.email || "").trim();
+      const nextPass = String(payload?.password || "").trim();
+      next.siteControl = {
+        ...next.siteControl,
+        devEmail: nextEmail || next.siteControl.devEmail,
+        devPassword: nextPass || next.siteControl.devPassword,
+      };
+    } else if (action === "changeStudentPassword") {
+      const newPassword = String(payload?.newPassword || "").trim();
+      if (newPassword.length < 6) {
+        return { ok: false, error: "পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে।" };
+      }
+      const targetEmail = String(payload?.email || "").trim().toLowerCase();
+      next.users = next.users.map((u) =>
+        u.email.toLowerCase() === targetEmail
+          ? { ...u, passwordUpdatedAt: new Date().toISOString() }
+          : u
+      );
     } else if (action === "updatePaymentSettings") {
       next.paymentSettings = { ...next.paymentSettings, ...(payload || {}) };
     } else if (action === "resetAllData") {
@@ -343,7 +508,11 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     let cancelled = false;
-    if (!STATIC_EXPORT) {
+    if (STATIC_EXPORT) {
+      Promise.resolve().then(() => {
+        if (!cancelled) setDb(readStaticDb());
+      });
+    } else {
       fetch("/api/store", { cache: "no-store" })
         .then((res) => (res.ok ? res.json() : null))
         .then((data: LocalDbSchema | null) => {
@@ -447,9 +616,11 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       return { ok: false, error: res?.error || "অর্ডার জমা দেওয়া যায়নি।" };
     }
     if (res.db) setDb(res.db);
+    const orderedIds = new Set(input.items.map((i) => i.bookId));
     writeClient((prev) => ({
       ...prev,
       userEmail: res.account?.email || prev.userEmail || input.buyerEmail,
+      cartBookIds: prev.cartBookIds.filter((id) => !orderedIds.has(id)),
     }));
     return { ok: true, order: res.order };
   };

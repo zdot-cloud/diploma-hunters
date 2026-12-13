@@ -15,15 +15,18 @@ function NavbarInner() {
 
   const cartCount = cartBookIds.length;
 
-  const navLinks = [
-    { href: "/", label: "হোম" },
-    { href: "/#books", label: "সব বই" },
-    { href: "/dashboard", label: "ড্যাশবোর্ড" },
-    {
-      href: user ? "/dashboard" : "/login",
-      label: user ? user.fullName.split(" ")[0] : "সাইন ইন",
-    },
-  ];
+  const navLinks = user
+    ? [
+        { href: "/", label: "হোম" },
+        { href: "/#books", label: "সব বই" },
+        { href: "/dashboard", label: `ড্যাশবোর্ড (${user.fullName.split(" ")[0]})` },
+      ]
+    : [
+        { href: "/", label: "হোম" },
+        { href: "/#books", label: "সব বই" },
+        { href: "/dashboard", label: "ড্যাশবোর্ড" },
+        { href: "/login", label: "সাইন ইন" },
+      ];
 
   return (
     <>

@@ -431,11 +431,13 @@ export async function POST(req: Request) {
       }
 
       case "updateAdminCredentials": {
-        if (payload?.email && payload?.password) {
+        const nextEmail = String(payload?.email || "").trim().toLowerCase();
+        const nextPass = String(payload?.password || "").trim();
+        if (nextEmail || nextPass) {
           db.siteControl = {
             ...db.siteControl,
-            adminEmail: String(payload.email).trim().toLowerCase(),
-            adminPassword: String(payload.password).trim(),
+            adminEmail: nextEmail || db.siteControl.adminEmail,
+            adminPassword: nextPass || db.siteControl.adminPassword,
           };
           writeLocalDb(db);
         }
@@ -457,11 +459,13 @@ export async function POST(req: Request) {
       }
 
       case "updateDevCredentials": {
-        if (payload?.email && payload?.password) {
+        const nextEmail = String(payload?.email || "").trim().toLowerCase();
+        const nextPass = String(payload?.password || "").trim();
+        if (nextEmail || nextPass) {
           db.siteControl = {
             ...db.siteControl,
-            devEmail: String(payload.email).trim().toLowerCase(),
-            devPassword: String(payload.password).trim(),
+            devEmail: nextEmail || db.siteControl.devEmail,
+            devPassword: nextPass || db.siteControl.devPassword,
           };
           writeLocalDb(db);
         }

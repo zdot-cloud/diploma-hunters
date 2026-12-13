@@ -3,9 +3,14 @@
 import Link from "next/link";
 import { useState } from "react";
 import {
+  Ban,
   BookOpen,
+  CheckCircle2,
+  Clock,
   Crown,
   Download,
+  Eye,
+  EyeOff,
   FileJson,
   FileText,
   ImagePlus,
@@ -18,42 +23,76 @@ import {
   PowerOff,
   RotateCcw,
   Save,
+  ShieldCheck,
   Terminal,
   Trash2,
   Unlock,
   Users,
+  Wallet,
   X,
+  XCircle,
 } from "lucide-react";
 import { CustomModal } from "@/components/CustomModal";
 import { useStore } from "@/context/StoreContext";
+import { formatBdt } from "@/data/pdfs";
 import { downloadBookPdfForAdmin } from "@/lib/pdfDownload";
-import { BookProduct, UserAccount } from "@/types/store";
+import { BookProduct, OrderRecord, UserAccount } from "@/types/store";
 
-type DevTab = "books" | "users" | "system";
+type DevTab = "orders" | "books" | "users" | "system";
+
+function readFileAsDataUrl(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result || ""));
+    reader.onerror = () => reject(new Error("read failed"));
+    reader.readAsDataURL(file);
+  });
+}
 
 async function uploadFileToLocalBackend(
   file: File,
   kind: "cover" | "pdf",
   bookId: string
 ): Promise<{ ok: boolean; url?: string; fileName?: string }> {
-  const fd = new FormData();
-  fd.append("file", file);
-  fd.append("kind", kind);
-  fd.append("bookId", bookId);
-  const res = await fetch("/api/upload", { method: "POST", body: fd });
-  return res.json();
+  try {
+    const fd = new FormData();
+    fd.append("file", file);
+    fd.append("kind", kind);
+    fd.append("bookId", bookId);
+    const res = await fetch("/api/upload", { method: "POST", body: fd });
+    if (res.ok) {
+      return await res.json();
+    }
+  } catch {
+    // Static export (GitHub Pages) fallback below
+  }
+  if (kind === "cover") {
+    try {
+      const dataUrl = await readFileAsDataUrl(file);
+      return { ok: true, url: dataUrl, fileName: file.name };
+    } catch {
+      return { ok: false };
+    }
+  }
+  return { ok: true, fileName: file.name };
 }
 
 export default function ZdotsDevConsolePage() {
   const {
     users,
     books,
+    orders,
     siteControl,
+    paymentSettings,
+    approveOrder,
+    rejectOrder,
+    toggleBanUser,
     toggleUserRole,
     deleteUser,
     addBook,
     updateBook,
     deleteBook,
+    updatePaymentSettings,
     setSiteOffline,
     updateDevCredentials,
     unlockAllBooksForCurrentSession,
@@ -64,12 +103,17 @@ export default function ZdotsDevConsolePage() {
   const [authenticated, setAuthenticated] = useState(false);
   const [loginEmail, setLoginEmail] = useState("");
   const [loginPassword, setLoginPassword] = useState("");
+  const [showLoginPw, setShowLoginPw] = useState(false);
+  const [showNewDevPw, setShowNewDevPw] = useState(false);
   const [loginError, setLoginError] = useState(false);
 
-  const [tab, setTab] = useState<DevTab>("books");
+  const [tab, setTab] = useState<DevTab>("orders");
 
-  // System Form
+  // System & Payment Form
   const [offlineMsg, setOfflineMsg] = useState(siteControl.offlineMessage);
+  const [bkashNumber, setBkashNumber] = useState(paymentSettings.bkashNumber);
+  const [nagadNumber, setNagadNumber] = useState(paymentSettings.nagadNumber);
+  const [instruction, setInstruction] = useState(paymentSettings.instruction);
   const [newDevEmail, setNewDevEmail] = useState(siteControl.devEmail);
   const [newDevPassword, setNewDevPassword] = useState("");
   const [systemNotice, setSystemNotice] = useState<string | null>(null);
@@ -94,6 +138,8 @@ export default function ZdotsDevConsolePage() {
   // Custom Modals
   const [confirmOfflineModal, setConfirmOfflineModal] = useState(false);
   const [confirmResetModal, setConfirmResetModal] = useState(false);
+  const [rejectTarget, setRejectTarget] = useState<OrderRecord | null>(null);
+  const [banTarget, setBanTarget] = useState<UserAccount | null>(null);
   const [deleteBookTarget, setDeleteBookTarget] = useState<BookProduct | null>(
     null
   );
@@ -110,7 +156,7 @@ export default function ZdotsDevConsolePage() {
     ) {
       setAuthenticated(true);
       setLoginError(false);
-      // Developer gets automatic access to all books without buying
+      // Developer automatically gets access to all books without buying
       unlockAllBooksForCurrentSession();
     } else {
       setLoginError(true);
@@ -153,7 +199,7 @@ export default function ZdotsDevConsolePage() {
             <div className="relative">
               <KeyRound className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-slate-400" />
               <input
-                type="password"
+                type={showLoginPw ? "text" : "password"}
                 required
                 value={loginPassword}
                 onChange={(e) => {
@@ -161,8 +207,22 @@ export default function ZdotsDevConsolePage() {
                   setLoginError(false);
                 }}
                 placeholder="••••••••"
-                className="min-h-[46px] w-full rounded-xl border border-white/15 bg-[#14233C] pr-3.5 pl-10 text-sm text-white outline-none focus:border-[#F5A623]"
+                className="min-h-[46px] w-full rounded-xl border border-white/15 bg-[#14233C] pr-10 pl-10 text-sm text-white outline-none focus:border-[#F5A623]"
               />
+              <button
+                type="button"
+                onClick={() => setShowLoginPw((v) => !v)}
+                aria-label={
+                  showLoginPw ? "পাসওয়ার্ড লুকান" : "পাসওয়ার্ড দেখুন"
+                }
+                className="absolute top-1/2 right-3 -translate-y-1/2 text-slate-400"
+              >
+                {showLoginPw ? (
+                  <EyeOff className="h-4 w-4" />
+                ) : (
+                  <Eye className="h-4 w-4" />
+                )}
+              </button>
             </div>
 
             {loginError && (
@@ -183,6 +243,27 @@ export default function ZdotsDevConsolePage() {
       </div>
     );
   }
+
+  const pendingOrders = orders.filter((o) => o.status === "pending");
+  const approvedOrders = orders.filter((o) => o.status === "approved");
+  const totalRevenue = approvedOrders.reduce((sum, o) => sum + o.amountBdt, 0);
+
+  const userStats = users.map((u) => {
+    const userApprovedOrders = approvedOrders.filter(
+      (o) =>
+        o.userId === u.id ||
+        o.userEmail.toLowerCase() === u.email.toLowerCase()
+    );
+    const totalSpent = userApprovedOrders.reduce(
+      (sum, o) => sum + o.amountBdt,
+      0
+    );
+    const booksCount = userApprovedOrders.reduce(
+      (sum, o) => sum + (Array.isArray(o.bookIds) ? o.bookIds.length : 1),
+      0
+    );
+    return { ...u, booksCount, totalSpent };
+  });
 
   const resetBookForm = () => {
     setEditingBookId(null);
@@ -274,10 +355,10 @@ export default function ZdotsDevConsolePage() {
 
     if (editingBookId) {
       await updateBook(editingBookId, payload);
-      setBookSavedMsg("বই সার্ভারে আপডেট হয়েছে।");
+      setBookSavedMsg("বই আপডেট হয়েছে।");
     } else {
       await addBook({ ...payload, hasUploadedPdf: uploadedPdf });
-      setBookSavedMsg("নতুন বই সার্ভারে যোগ হয়েছে।");
+      setBookSavedMsg("নতুন বই যোগ হয়েছে।");
     }
     resetBookForm();
     setTimeout(() => setBookSavedMsg(null), 2500);
@@ -310,7 +391,7 @@ export default function ZdotsDevConsolePage() {
                 Zdots <span className="text-[#F5A623]">Developer Panel</span>
               </p>
               <p className="text-[11px] text-slate-400">
-                সিস্টেম ও কন্টেন্ট কন্ট্রোল (পেমেন্ট ও ব্যান ছাড়া)
+                সম্পূর্ণ সিস্টেম, পেমেন্ট, বই ও ইউজার কন্ট্রোল
               </p>
             </div>
           </div>
@@ -363,10 +444,14 @@ export default function ZdotsDevConsolePage() {
                   ওয়েবসাইট স্ট্যাটাস:{" "}
                   <span
                     className={
-                      siteControl.isOffline ? "text-red-400" : "text-emerald-400"
+                      siteControl.isOffline
+                        ? "text-red-400"
+                        : "text-emerald-400"
                     }
                   >
-                    {siteControl.isOffline ? "বন্ধ আছে (OFFLINE)" : "চালু আছে (LIVE)"}
+                    {siteControl.isOffline
+                      ? "বন্ধ আছে (OFFLINE)"
+                      : "চালু আছে (LIVE)"}
                   </span>
                 </p>
                 <p className="mt-0.5 text-xs text-slate-300">
@@ -400,15 +485,33 @@ export default function ZdotsDevConsolePage() {
           </div>
         </section>
 
-        {/* Non-Payment Stats */}
-        <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3">
+        {/* Full Metrics */}
+        <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
           <div className="rounded-xl border border-white/10 bg-[#0B1628] p-4">
             <div className="flex items-center justify-between text-xs text-slate-400">
-              <span>মোট রেজিস্টার্ড ইউজার</span>
+              <span>মোট ইউজার</span>
               <Users className="h-4 w-4 text-[#F5A623]" />
             </div>
             <p className="font-heading mt-1 text-2xl font-bold text-white">
               {users.length}
+            </p>
+          </div>
+          <div className="rounded-xl border border-white/10 bg-[#0B1628] p-4">
+            <div className="flex items-center justify-between text-xs text-slate-400">
+              <span>মোট বিক্রি</span>
+              <Wallet className="h-4 w-4 text-emerald-400" />
+            </div>
+            <p className="font-heading mt-1 text-2xl font-bold text-white">
+              {formatBdt(totalRevenue)}
+            </p>
+          </div>
+          <div className="rounded-xl border border-white/10 bg-[#0B1628] p-4">
+            <div className="flex items-center justify-between text-xs text-slate-400">
+              <span>পেন্ডিং অর্ডার</span>
+              <Clock className="h-4 w-4 text-amber-400" />
+            </div>
+            <p className="font-heading mt-1 text-2xl font-bold text-white">
+              {pendingOrders.length}
             </p>
           </div>
           <div className="rounded-xl border border-white/10 bg-[#0B1628] p-4">
@@ -420,24 +523,19 @@ export default function ZdotsDevConsolePage() {
               {books.length}
             </p>
           </div>
-          <div className="col-span-2 rounded-xl border border-white/10 bg-[#0B1628] p-4 sm:col-span-1">
-            <div className="flex items-center justify-between text-xs text-slate-400">
-              <span>সিস্টেম অবস্থা</span>
-              <Terminal className="h-4 w-4 text-emerald-400" />
-            </div>
-            <p className="font-heading mt-1 text-lg font-bold text-white">
-              {siteControl.isOffline ? "Offline" : "Online"}
-            </p>
-          </div>
         </div>
 
-        {/* Tabs — NO Payment Tab */}
-        <div className="mt-6 flex flex-wrap gap-2">
+        {/* Full Access Tabs */}
+        <div className="mt-6 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
           {(
             [
+              {
+                id: "orders",
+                label: `পেমেন্ট ও অর্ডার (${pendingOrders.length})`,
+              },
               { id: "books", label: `বই, কভার ও PDF (${books.length})` },
-              { id: "users", label: `ইউজার তালিকা (${users.length})` },
-              { id: "system", label: "সিস্টেম ও সিকিউরিটি" },
+              { id: "users", label: `ইউজার ও ব্যান (${users.length})` },
+              { id: "system", label: "সিস্টেম ও সেটিংস" },
             ] as const
           ).map((t) => (
             <button
@@ -455,7 +553,92 @@ export default function ZdotsDevConsolePage() {
           ))}
         </div>
 
-        {/* TAB 1: BOOKS + COVER + REAL PDF UPLOAD & DOWNLOAD */}
+        {/* TAB 1: ORDERS & PAYMENTS */}
+        {tab === "orders" && (
+          <section className="mt-6 space-y-3">
+            {orders.length === 0 ? (
+              <div className="rounded-xl border border-white/10 bg-[#0B1628] p-8 text-center text-sm text-slate-400">
+                এখনো কোনো পেমেন্ট অর্ডার আসেনি।
+              </div>
+            ) : (
+              orders.map((order) => (
+                <div
+                  key={order.id}
+                  className="rounded-xl border border-white/10 bg-[#0B1628] p-4"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center gap-2 text-xs">
+                      <span className="rounded bg-[#14233C] px-2 py-0.5 font-bold text-[#F5A623]">
+                        {order.orderCode}
+                      </span>
+                      <span
+                        className={`rounded px-2 py-0.5 font-bold uppercase ${
+                          order.paymentMethod === "bkash"
+                            ? "bg-[#E2136E]/20 text-pink-300"
+                            : "bg-[#F26522]/20 text-orange-300"
+                        }`}
+                      >
+                        {order.paymentMethod}
+                      </span>
+                      <span className="font-bold text-white">
+                        {formatBdt(order.amountBdt)}
+                      </span>
+                    </div>
+
+                    <span
+                      className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
+                        order.status === "pending"
+                          ? "bg-amber-500/20 text-amber-300"
+                          : order.status === "approved"
+                          ? "bg-emerald-500/20 text-emerald-300"
+                          : "bg-red-500/20 text-red-300"
+                      }`}
+                    >
+                      {order.status === "pending"
+                        ? "পেন্ডিং"
+                        : order.status === "approved"
+                        ? "অ্যাপ্রুভড"
+                        : "বাতিল"}
+                    </span>
+                  </div>
+
+                  <p className="font-heading mt-2 text-sm font-bold text-white">
+                    {order.bookTitle}
+                  </p>
+                  <p className="mt-1 text-xs text-slate-400">
+                    ইউজার: <strong className="text-slate-200">{order.userName}</strong>{" "}
+                    ({order.userPhone}) • Sender:{" "}
+                    <strong className="text-slate-200">{order.senderNumber}</strong> •
+                    TrxID: <strong className="text-[#F5A623]">{order.trxId}</strong>
+                  </p>
+
+                  {order.status === "pending" && (
+                    <div className="mt-3 flex flex-wrap gap-2">
+                      <button
+                        type="button"
+                        onClick={() => void approveOrder(order.id)}
+                        className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg bg-emerald-500 px-3.5 text-xs font-bold text-[#0B1628]"
+                      >
+                        <CheckCircle2 className="h-3.5 w-3.5" />
+                        <span>Approve করুন</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setRejectTarget(order)}
+                        className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-red-500/40 bg-red-500/10 px-3.5 text-xs font-bold text-red-300"
+                      >
+                        <XCircle className="h-3.5 w-3.5" />
+                        <span>Reject করুন</span>
+                      </button>
+                    </div>
+                  )}
+                </div>
+              ))
+            )}
+          </section>
+        )}
+
+        {/* TAB 2: BOOKS + COVER + REAL PDF UPLOAD & DOWNLOAD */}
         {tab === "books" && (
           <section className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-12">
             <form
@@ -537,6 +720,24 @@ export default function ZdotsDevConsolePage() {
                 />
               </label>
 
+              {coverImageUrl && (
+                <div className="flex items-center justify-between rounded-lg border border-white/15 bg-[#14233C] p-2">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={coverImageUrl}
+                    alt="Cover Preview"
+                    className="h-12 w-20 rounded object-cover"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setCoverImageUrl(undefined)}
+                    className="text-xs font-bold text-red-400"
+                  >
+                    সরান
+                  </button>
+                </div>
+              )}
+
               <label className="flex min-h-[44px] cursor-pointer items-center justify-between rounded-xl border border-dashed border-white/20 bg-[#14233C] px-3 text-xs font-semibold text-slate-200">
                 <span className="inline-flex items-center gap-2 truncate">
                   <FileText className="h-4 w-4 shrink-0 text-[#F5A623]" />
@@ -586,7 +787,7 @@ export default function ZdotsDevConsolePage() {
             <div className="space-y-3 lg:col-span-7">
               <div className="flex items-center justify-between rounded-xl border border-[#F5A623]/25 bg-[#0B1628] p-3.5">
                 <span className="text-xs font-semibold text-slate-300">
-                  ডেভেলপার রিডার টেস্ট (সব বই আনলক)
+                  ডেভেলপার রিডার অ্যাক্সেস (সব বই অটো-আনলক)
                 </span>
                 <button
                   type="button"
@@ -609,7 +810,8 @@ export default function ZdotsDevConsolePage() {
                   className="rounded-xl border border-white/10 bg-[#0B1628] p-4"
                 >
                   <p className="text-xs text-[#F5A623]">
-                    কোড: {book.subjectCode} • {book.totalPages} পেজ
+                    কোড: {book.subjectCode} • {book.totalPages} পেজ •{" "}
+                    {formatBdt(book.priceBdt)}
                     {book.pdfFileName ? ` • PDF: ${book.pdfFileName}` : ""}
                   </p>
                   <p className="font-heading mt-1 text-base font-bold text-white">
@@ -655,18 +857,22 @@ export default function ZdotsDevConsolePage() {
           </section>
         )}
 
-        {/* TAB 2: USERS (NO BAN, NO PAYMENT INFO) */}
+        {/* TAB 3: USERS + ROLE + BAN + DELETE */}
         {tab === "users" && (
           <section className="mt-6 space-y-3">
-            {users.length === 0 ? (
+            {userStats.length === 0 ? (
               <div className="rounded-xl border border-white/10 bg-[#0B1628] p-8 text-center text-sm text-slate-400">
                 এখনো কোনো রেজিস্টার্ড ইউজার নেই।
               </div>
             ) : (
-              users.map((u) => (
+              userStats.map((u) => (
                 <div
                   key={u.id}
-                  className="rounded-xl border border-white/10 bg-[#0B1628] p-4"
+                  className={`rounded-xl border p-4 ${
+                    u.isBanned
+                      ? "border-red-500/40 bg-red-950/30"
+                      : "border-white/10 bg-[#0B1628]"
+                  }`}
                 >
                   <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-start">
                     <div className="space-y-1">
@@ -680,10 +886,21 @@ export default function ZdotsDevConsolePage() {
                         <span className="rounded bg-white/10 px-2 py-0.5 text-[11px] font-semibold text-slate-200">
                           {u.provider === "google" ? "Google" : "Email"}
                         </span>
+                        {u.isBanned && (
+                          <span className="rounded-full bg-red-500/20 px-2 py-0.5 text-[11px] font-bold text-red-300">
+                            ব্যানড
+                          </span>
+                        )}
                       </div>
                       <p className="text-xs text-slate-400">
                         ইমেইল: {u.email} • মোবাইল: {u.phone} • ডিপার্টমেন্ট:{" "}
                         {u.department}
+                      </p>
+                      <p className="text-xs text-slate-300">
+                        কেনা বই: <strong>{u.booksCount}টি</strong> • মোট ক্রয়:{" "}
+                        <strong className="text-emerald-400">
+                          {formatBdt(u.totalSpent)}
+                        </strong>
                       </p>
                     </div>
 
@@ -697,6 +914,27 @@ export default function ZdotsDevConsolePage() {
                         <span>
                           {u.role === "admin" ? "Student করুন" : "Admin করুন"}
                         </span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setBanTarget(u)}
+                        className={`inline-flex min-h-[38px] items-center gap-1 rounded-lg px-3 text-xs font-bold ${
+                          u.isBanned
+                            ? "bg-emerald-500 text-[#0B1628]"
+                            : "border border-amber-500/30 bg-amber-500/10 text-amber-300"
+                        }`}
+                      >
+                        {u.isBanned ? (
+                          <>
+                            <ShieldCheck className="h-3.5 w-3.5" />
+                            <span>আনব্যান</span>
+                          </>
+                        ) : (
+                          <>
+                            <Ban className="h-3.5 w-3.5" />
+                            <span>ব্যান</span>
+                          </>
+                        )}
                       </button>
                       <button
                         type="button"
@@ -714,11 +952,11 @@ export default function ZdotsDevConsolePage() {
           </section>
         )}
 
-        {/* TAB 3: SYSTEM & CREDENTIALS */}
+        {/* TAB 4: SYSTEM, PAYMENT & CREDENTIALS */}
         {tab === "system" && (
           <section className="mt-6 max-w-xl space-y-4 rounded-2xl border border-white/10 bg-[#0B1628] p-5">
             <h2 className="font-heading text-base font-bold text-white">
-              রক্ষণাবেক্ষণ বার্তা ও ডেভেলপার লগইন সেটিংস
+              সিস্টেম, পেমেন্ট ও ডেভেলপার লগইন সেটিংস
             </h2>
 
             <div>
@@ -726,14 +964,51 @@ export default function ZdotsDevConsolePage() {
                 ওয়েবসাইট বন্ধ থাকলে যে বার্তা দেখাবে
               </label>
               <textarea
-                rows={3}
+                rows={2}
                 value={offlineMsg}
                 onChange={(e) => setOfflineMsg(e.target.value)}
                 className="mt-1.5 w-full rounded-xl border border-white/15 bg-[#14233C] p-3 text-sm text-white outline-none"
               />
             </div>
 
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-3 border-t border-white/10 pt-4 sm:grid-cols-2">
+              <div>
+                <label className="block text-xs font-bold text-slate-300">
+                  bKash নম্বর
+                </label>
+                <input
+                  type="text"
+                  value={bkashNumber}
+                  onChange={(e) => setBkashNumber(e.target.value)}
+                  className="mt-1.5 min-h-[44px] w-full rounded-xl border border-white/15 bg-[#14233C] px-3.5 text-sm text-white outline-none"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-slate-300">
+                  Nagad নম্বর
+                </label>
+                <input
+                  type="text"
+                  value={nagadNumber}
+                  onChange={(e) => setNagadNumber(e.target.value)}
+                  className="mt-1.5 min-h-[44px] w-full rounded-xl border border-white/15 bg-[#14233C] px-3.5 text-sm text-white outline-none"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold text-slate-300">
+                চেকআউট নির্দেশনা
+              </label>
+              <textarea
+                rows={2}
+                value={instruction}
+                onChange={(e) => setInstruction(e.target.value)}
+                className="mt-1.5 w-full rounded-xl border border-white/15 bg-[#14233C] p-3 text-sm text-white outline-none"
+              />
+            </div>
+
+            <div className="grid grid-cols-1 gap-3 border-t border-white/10 pt-4 sm:grid-cols-2">
               <div>
                 <label className="block text-xs font-bold text-slate-300">
                   ডেভেলপার ইমেইল
@@ -749,13 +1024,29 @@ export default function ZdotsDevConsolePage() {
                 <label className="block text-xs font-bold text-slate-300">
                   নতুন ডেভেলপার পাসওয়ার্ড (ঐচ্ছিক)
                 </label>
-                <input
-                  type="password"
-                  value={newDevPassword}
-                  onChange={(e) => setNewDevPassword(e.target.value)}
-                  placeholder="পরিবর্তন করতে চাইলে লিখুন"
-                  className="mt-1.5 min-h-[44px] w-full rounded-xl border border-white/15 bg-[#14233C] px-3.5 text-sm text-white outline-none"
-                />
+                <div className="relative mt-1.5">
+                  <input
+                    type={showNewDevPw ? "text" : "password"}
+                    value={newDevPassword}
+                    onChange={(e) => setNewDevPassword(e.target.value)}
+                    placeholder="পরিবর্তন করতে চাইলে লিখুন"
+                    className="min-h-[44px] w-full rounded-xl border border-white/15 bg-[#14233C] pr-10 pl-3.5 text-sm text-white outline-none"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowNewDevPw((v) => !v)}
+                    aria-label={
+                      showNewDevPw ? "পাসওয়ার্ড লুকান" : "পাসওয়ার্ড দেখুন"
+                    }
+                    className="absolute top-1/2 right-3 -translate-y-1/2 text-slate-400"
+                  >
+                    {showNewDevPw ? (
+                      <EyeOff className="h-4 w-4" />
+                    ) : (
+                      <Eye className="h-4 w-4" />
+                    )}
+                  </button>
+                </div>
               </div>
             </div>
 
@@ -763,8 +1054,15 @@ export default function ZdotsDevConsolePage() {
               type="button"
               onClick={async () => {
                 await setSiteOffline(siteControl.isOffline, offlineMsg);
+                await updatePaymentSettings({
+                  ...paymentSettings,
+                  bkashNumber,
+                  nagadNumber,
+                  instruction,
+                });
                 await updateDevCredentials(newDevEmail, newDevPassword);
-                setSystemNotice("সিস্টেম ও ডেভেলপার লগইন সেটিংস সেভ হয়েছে।");
+                setNewDevPassword("");
+                setSystemNotice("সিস্টেম, পেমেন্ট ও লগইন সেটিংস সেভ হয়েছে।");
                 setTimeout(() => setSystemNotice(null), 2500);
               }}
               className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-[#F5A623] text-sm font-bold text-[#0B1628]"
@@ -807,35 +1105,98 @@ export default function ZdotsDevConsolePage() {
         open={confirmOfflineModal}
         title={
           siteControl.isOffline
-            ? "ওয়েবসাইট আবার চালু করবেন?"
-            : "পুরো ওয়েবসাইট বন্ধ করবেন?"
+            ? "ওয়েবসাইট আবার চালু করতে চান?"
+            : "পুরো ওয়েবসাইট বন্ধ করতে চান?"
         }
         description={
           siteControl.isOffline
-            ? "চালু করলে সবাই আবার ওয়েবসাইট ব্যবহার করতে পারবেন।"
-            : "বন্ধ করলে পুরো ওয়েবসাইট অফলাইন দেখাবে। শুধু ডেভেলপার প্যানেল চালু থাকবে।"
+            ? "চালু করলে সকল ইউজার আবার ওয়েবসাইটে প্রবেশ করতে পারবেন।"
+            : "বন্ধ করলে সাধারণ ইউজাররা রক্ষণাবেক্ষণ পেজ দেখবেন। শুধু ডেভেলপার প্যানেল চালু থাকবে।"
         }
         variant={siteControl.isOffline ? "success" : "danger"}
         confirmLabel={
           siteControl.isOffline ? "হ্যাঁ, চালু করুন" : "হ্যাঁ, বন্ধ করুন"
         }
-        onConfirm={async () => {
-          await setSiteOffline(!siteControl.isOffline, offlineMsg);
+        onConfirm={() => {
+          void setSiteOffline(!siteControl.isOffline, offlineMsg);
           setConfirmOfflineModal(false);
         }}
         onClose={() => setConfirmOfflineModal(false)}
       />
 
       <CustomModal
-        open={Boolean(deleteBookTarget)}
-        title="বইটি ডিলিট করবেন?"
+        key={rejectTarget?.id ?? "dev-reject"}
+        open={Boolean(rejectTarget)}
+        title="অর্ডার বাতিল (Reject) করুন"
         description={
-          deleteBookTarget ? `"${deleteBookTarget.title}" মুছে ফেলা হবে।` : ""
+          rejectTarget
+            ? `অর্ডার ${rejectTarget.orderCode} (${rejectTarget.trxId}) বাতিলের কারণ লিখুন:`
+            : ""
+        }
+        variant="danger"
+        confirmLabel="বাতিল নিশ্চিত করুন"
+        inputPlaceholder="যেমন: TrxID মেলেনি"
+        initialInputValue="সঠিক TrxID পাওয়া যায়নি।"
+        onConfirm={(reason) => {
+          if (rejectTarget) {
+            void rejectOrder(
+              rejectTarget.id,
+              reason || "সঠিক TrxID পাওয়া যায়নি।"
+            );
+          }
+          setRejectTarget(null);
+        }}
+        onClose={() => setRejectTarget(null)}
+      />
+
+      <CustomModal
+        open={Boolean(banTarget)}
+        title={
+          banTarget?.isBanned
+            ? "ইউজারকে আনব্যান করতে চান?"
+            : "ইউজারকে ব্যান করতে চান?"
+        }
+        description={
+          banTarget
+            ? banTarget.isBanned
+              ? `${banTarget.fullName} আবার PDF পড়তে পারবেন।`
+              : `${banTarget.fullName}-এর সব PDF অ্যাক্সেস ও অর্ডার বন্ধ হয়ে যাবে।`
+            : ""
+        }
+        variant={banTarget?.isBanned ? "success" : "danger"}
+        confirmLabel={banTarget?.isBanned ? "আনব্যান করুন" : "ব্যান করুন"}
+        onConfirm={() => {
+          if (banTarget) void toggleBanUser(banTarget.id);
+          setBanTarget(null);
+        }}
+        onClose={() => setBanTarget(null)}
+      />
+
+      <CustomModal
+        open={confirmResetModal}
+        title="সব ডেটা ফ্যাক্টরি রিসেট করবেন?"
+        description="সকল অর্ডার, কাস্টম বই ও সেটিংস মুছে ডিফল্ট অবস্থায় ফিরে যাবে।"
+        variant="danger"
+        confirmLabel="হ্যাঁ, রিসেট করুন"
+        onConfirm={() => {
+          void resetAllData();
+          setConfirmResetModal(false);
+        }}
+        onClose={() => setConfirmResetModal(false)}
+      />
+
+      <CustomModal
+        open={Boolean(deleteBookTarget)}
+        title="বইটি ডিলিট করতে চান?"
+        description={
+          deleteBookTarget
+            ? `"${deleteBookTarget.title}" তালিকা থেকে মুছে ফেলা হবে।`
+            : ""
         }
         variant="danger"
         confirmLabel="ডিলিট করুন"
-        onConfirm={async () => {
-          if (deleteBookTarget) await deleteBook(deleteBookTarget.id);
+        onConfirm={() => {
+          if (deleteBookTarget) void deleteBook(deleteBookTarget.id);
           setDeleteBookTarget(null);
         }}
         onClose={() => setDeleteBookTarget(null)}
@@ -843,41 +1204,28 @@ export default function ZdotsDevConsolePage() {
 
       <CustomModal
         open={Boolean(deleteUserTarget)}
-        title="ইউজার ডিলিট করবেন?"
+        title="ইউজার অ্যাকাউন্ট ডিলিট করবেন?"
         description={
           deleteUserTarget
-            ? `${deleteUserTarget.fullName} (${deleteUserTarget.email}) স্থায়ীভাবে মুছে ফেলা হবে।`
+            ? `${deleteUserTarget.fullName} (${deleteUserTarget.email}) মুছে ফেলা হবে।`
             : ""
         }
         variant="danger"
         confirmLabel="ডিলিট করুন"
-        onConfirm={async () => {
-          if (deleteUserTarget) await deleteUser(deleteUserTarget.id);
+        onConfirm={() => {
+          if (deleteUserTarget) void deleteUser(deleteUserTarget.id);
           setDeleteUserTarget(null);
         }}
         onClose={() => setDeleteUserTarget(null)}
       />
 
       <CustomModal
-        open={confirmResetModal}
-        title="সব ডাটা রিসেট করবেন?"
-        description="সব ডাটা ডিফল্ট অবস্থায় ফিরে যাবে।"
-        variant="danger"
-        confirmLabel="রিসেট করুন"
-        onConfirm={async () => {
-          await resetAllData();
-          setConfirmResetModal(false);
-        }}
-        onClose={() => setConfirmResetModal(false)}
-      />
-
-      <CustomModal
         open={Boolean(infoModalText)}
-        title="সফল হয়েছে"
+        title="সম্পন্ন হয়েছে"
         description={infoModalText ?? ""}
         variant="success"
-        showCancel={false}
         confirmLabel="ঠিক আছে"
+        cancelLabel="বন্ধ করুন"
         onConfirm={() => setInfoModalText(null)}
         onClose={() => setInfoModalText(null)}
       />

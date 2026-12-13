@@ -7,6 +7,8 @@ import {
   CheckCircle2,
   Clock,
   Download,
+  Eye,
+  EyeOff,
   FileText,
   ImagePlus,
   KeyRound,
@@ -34,17 +36,41 @@ import { BookProduct, OrderRecord, UserAccount } from "@/types/store";
 
 type AdminTab = "orders" | "books" | "users" | "settings";
 
+function readFileAsDataUrl(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result || ""));
+    reader.onerror = () => reject(new Error("read failed"));
+    reader.readAsDataURL(file);
+  });
+}
+
 async function uploadFileToLocalBackend(
   file: File,
   kind: "cover" | "pdf",
   bookId: string
 ): Promise<{ ok: boolean; url?: string; fileName?: string }> {
-  const fd = new FormData();
-  fd.append("file", file);
-  fd.append("kind", kind);
-  fd.append("bookId", bookId);
-  const res = await fetch("/api/upload", { method: "POST", body: fd });
-  return res.json();
+  try {
+    const fd = new FormData();
+    fd.append("file", file);
+    fd.append("kind", kind);
+    fd.append("bookId", bookId);
+    const res = await fetch("/api/upload", { method: "POST", body: fd });
+    if (res.ok) {
+      return await res.json();
+    }
+  } catch {
+    // Static export (GitHub Pages) fallback below
+  }
+  if (kind === "cover") {
+    try {
+      const dataUrl = await readFileAsDataUrl(file);
+      return { ok: true, url: dataUrl, fileName: file.name };
+    } catch {
+      return { ok: false };
+    }
+  }
+  return { ok: true, fileName: file.name };
 }
 
 export default function AdminPanelPage() {
@@ -68,6 +94,8 @@ export default function AdminPanelPage() {
   const [authenticated, setAuthenticated] = useState(false);
   const [loginEmail, setLoginEmail] = useState("");
   const [loginPassword, setLoginPassword] = useState("");
+  const [showLoginPw, setShowLoginPw] = useState(false);
+  const [showNewAdminPw, setShowNewAdminPw] = useState(false);
   const [loginError, setLoginError] = useState(false);
 
   const [tab, setTab] = useState<AdminTab>("orders");
@@ -162,7 +190,7 @@ export default function AdminPanelPage() {
                 <div className="relative mt-1">
                   <KeyRound className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-slate-400" />
                   <input
-                    type="password"
+                    type={showLoginPw ? "text" : "password"}
                     required
                     value={loginPassword}
                     onChange={(e) => {
@@ -170,8 +198,22 @@ export default function AdminPanelPage() {
                       setLoginError(false);
                     }}
                     placeholder="••••••••"
-                    className="min-h-[44px] w-full rounded-xl border border-slate-300 pr-3.5 pl-10 text-sm outline-none focus:border-[#0B1628]"
+                    className="min-h-[44px] w-full rounded-xl border border-slate-300 pr-10 pl-10 text-sm outline-none focus:border-[#0B1628]"
                   />
+                  <button
+                    type="button"
+                    onClick={() => setShowLoginPw((v) => !v)}
+                    aria-label={
+                      showLoginPw ? "পাসওয়ার্ড লুকান" : "পাসওয়ার্ড দেখুন"
+                    }
+                    className="absolute top-1/2 right-3 -translate-y-1/2 text-slate-400"
+                  >
+                    {showLoginPw ? (
+                      <EyeOff className="h-4 w-4" />
+                    ) : (
+                      <Eye className="h-4 w-4" />
+                    )}
+                  </button>
                 </div>
               </div>
 
@@ -320,15 +362,16 @@ export default function AdminPanelPage() {
     setTimeout(() => setBookSavedMsg(null), 2500);
   };
 
-  const handleSaveSettings = (e: React.FormEvent) => {
+  const handleSaveSettings = async (e: React.FormEvent) => {
     e.preventDefault();
-    updatePaymentSettings({
+    await updatePaymentSettings({
       ...paymentSettings,
       bkashNumber,
       nagadNumber,
       instruction,
     });
-    updateAdminCredentials(newAdminEmail, newAdminPassword);
+    await updateAdminCredentials(newAdminEmail, newAdminPassword);
+    setNewAdminPassword("");
     setSavedNotice("পেমেন্ট ও অ্যাডমিন লগইন তথ্য সেভ হয়েছে।");
     setTimeout(() => setSavedNotice(null), 2500);
   };
@@ -958,13 +1001,29 @@ export default function AdminPanelPage() {
                   <label className="block text-xs font-bold text-slate-700">
                     নতুন অ্যাডমিন পাসওয়ার্ড (ঐচ্ছিক)
                   </label>
-                  <input
-                    type="password"
-                    value={newAdminPassword}
-                    onChange={(e) => setNewAdminPassword(e.target.value)}
-                    placeholder="পরিবর্তন করতে চাইলে লিখুন"
-                    className="mt-1 min-h-[42px] w-full rounded-xl border border-slate-300 px-3 text-sm outline-none focus:border-[#0B1628]"
-                  />
+                  <div className="relative mt-1">
+                    <input
+                      type={showNewAdminPw ? "text" : "password"}
+                      value={newAdminPassword}
+                      onChange={(e) => setNewAdminPassword(e.target.value)}
+                      placeholder="পরিবর্তন করতে চাইলে লিখুন"
+                      className="min-h-[42px] w-full rounded-xl border border-slate-300 pr-9 pl-3 text-sm outline-none focus:border-[#0B1628]"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowNewAdminPw((v) => !v)}
+                      aria-label={
+                        showNewAdminPw ? "পাসওয়ার্ড লুকান" : "পাসওয়ার্ড দেখুন"
+                      }
+                      className="absolute top-1/2 right-2.5 -translate-y-1/2 text-slate-400"
+                    >
+                      {showNewAdminPw ? (
+                        <EyeOff className="h-4 w-4" />
+                      ) : (
+                        <Eye className="h-4 w-4" />
+                      )}
+                    </button>
+                  </div>
                 </div>
               </div>
 
