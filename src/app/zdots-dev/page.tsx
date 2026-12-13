@@ -71,7 +71,7 @@ export default function ZdotsDevConsolePage() {
   // System Form
   const [offlineMsg, setOfflineMsg] = useState(siteControl.offlineMessage);
   const [newDevEmail, setNewDevEmail] = useState(siteControl.devEmail);
-  const [newDevPassword, setNewDevPassword] = useState(siteControl.devPassword);
+  const [newDevPassword, setNewDevPassword] = useState("");
   const [systemNotice, setSystemNotice] = useState<string | null>(null);
 
   // Add / Edit Book Form
@@ -110,6 +110,8 @@ export default function ZdotsDevConsolePage() {
     ) {
       setAuthenticated(true);
       setLoginError(false);
+      // Developer gets automatic access to all books without buying
+      unlockAllBooksForCurrentSession();
     } else {
       setLoginError(true);
     }
@@ -143,7 +145,7 @@ export default function ZdotsDevConsolePage() {
                   setLoginEmail(e.target.value);
                   setLoginError(false);
                 }}
-                placeholder="dev@zdots.net"
+                placeholder="আপনার ইমেইল"
                 className="min-h-[46px] w-full rounded-xl border border-white/15 bg-[#14233C] pr-3.5 pl-10 text-sm text-white outline-none focus:border-[#F5A623]"
               />
             </div>
@@ -745,12 +747,13 @@ export default function ZdotsDevConsolePage() {
               </div>
               <div>
                 <label className="block text-xs font-bold text-slate-300">
-                  ডেভেলপার পাসওয়ার্ড
+                  নতুন ডেভেলপার পাসওয়ার্ড (ঐচ্ছিক)
                 </label>
                 <input
-                  type="text"
+                  type="password"
                   value={newDevPassword}
                   onChange={(e) => setNewDevPassword(e.target.value)}
+                  placeholder="পরিবর্তন করতে চাইলে লিখুন"
                   className="mt-1.5 min-h-[44px] w-full rounded-xl border border-white/15 bg-[#14233C] px-3.5 text-sm text-white outline-none"
                 />
               </div>

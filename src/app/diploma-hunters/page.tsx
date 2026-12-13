@@ -77,9 +77,7 @@ export default function AdminPanelPage() {
   const [nagadNumber, setNagadNumber] = useState(paymentSettings.nagadNumber);
   const [instruction, setInstruction] = useState(paymentSettings.instruction);
   const [newAdminEmail, setNewAdminEmail] = useState(siteControl.adminEmail);
-  const [newAdminPassword, setNewAdminPassword] = useState(
-    siteControl.adminPassword
-  );
+  const [newAdminPassword, setNewAdminPassword] = useState("");
   const [savedNotice, setSavedNotice] = useState<string | null>(null);
 
   // Add / Edit Book Form
@@ -151,7 +149,7 @@ export default function AdminPanelPage() {
                       setLoginEmail(e.target.value);
                       setLoginError(false);
                     }}
-                    placeholder="admin@diplomahunters.com"
+                    placeholder="আপনার ইমেইল"
                     className="min-h-[44px] w-full rounded-xl border border-slate-300 pr-3.5 pl-10 text-sm outline-none focus:border-[#0B1628]"
                   />
                 </div>
@@ -958,13 +956,13 @@ export default function AdminPanelPage() {
                 </div>
                 <div>
                   <label className="block text-xs font-bold text-slate-700">
-                    অ্যাডমিন পাসওয়ার্ড
+                    নতুন অ্যাডমিন পাসওয়ার্ড (ঐচ্ছিক)
                   </label>
                   <input
-                    type="text"
-                    required
+                    type="password"
                     value={newAdminPassword}
                     onChange={(e) => setNewAdminPassword(e.target.value)}
+                    placeholder="পরিবর্তন করতে চাইলে লিখুন"
                     className="mt-1 min-h-[42px] w-full rounded-xl border border-slate-300 px-3 text-sm outline-none focus:border-[#0B1628]"
                   />
                 </div>

@@ -102,6 +102,11 @@ function CheckoutContent() {
     e.preventDefault();
     setError(null);
 
+    if (user?.role === "admin") {
+      setError("অ্যাডমিন অ্যাকাউন্ট থেকে কোনো বই কেনা যাবে না।");
+      return;
+    }
+
     const cleanPhone = buyerPhone.replace(/\D/g, "");
     const cleanSender = senderNumber.replace(/\D/g, "");
     const bdPhoneRegex = /^01\d{9}$/;
