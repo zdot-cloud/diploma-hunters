@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { MoreVertical, ShoppingCart, X } from "lucide-react";
+import { ExternalLink, MoreVertical, ShoppingCart, X } from "lucide-react";
 import { Suspense, useState } from "react";
 import { useStore } from "@/context/StoreContext";
 import { assetUrl } from "@/lib/assetPath";
@@ -69,6 +69,15 @@ function NavbarInner() {
                   </Link>
                 );
               })}
+              <a
+                href="https://result.bteb.gov.bd/result-search"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 whitespace-nowrap text-sm font-semibold text-amber-300"
+              >
+                <span>রেজাল্ট দেখুন</span>
+                <ExternalLink className="h-3.5 w-3.5" />
+              </a>
             </nav>
 
             <Link
@@ -161,6 +170,16 @@ function NavbarInner() {
                   </span>
                 )}
               </Link>
+              <a
+                href="https://result.bteb.gov.bd/result-search"
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => setMobileOpen(false)}
+                className="flex min-h-[48px] w-full items-center justify-between rounded-xl border border-amber-400/25 px-4 text-base font-semibold text-amber-300"
+              >
+                <span>BTEB রেজাল্ট দেখুন</span>
+                <ExternalLink className="h-4 w-4" />
+              </a>
             </div>
           </nav>
         </div>

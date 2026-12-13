@@ -286,70 +286,127 @@ function StudentDashboardContent() {
         ) : (
           <div className="mt-3 space-y-3">
             {myOrders.map((order) => (
-              <div
-                key={order.id}
-                className="flex flex-col justify-between gap-3 rounded-xl border border-slate-200 bg-white p-4 sm:flex-row sm:items-center"
-              >
-                <div>
-                  <div className="flex flex-wrap items-center gap-2 text-xs">
-                    <span className="rounded bg-slate-100 px-2 py-0.5 font-bold text-[#0B1628]">
-                      {order.orderCode}
-                    </span>
-                    <span
-                      className={`rounded px-2 py-0.5 font-bold uppercase ${
-                        order.paymentMethod === "bkash"
-                          ? "bg-[#E2136E]/10 text-[#E2136E]"
-                          : "bg-[#F26522]/10 text-[#F26522]"
+                <div
+                  key={order.id}
+                  className="rounded-xl border border-slate-200 bg-white p-4"
+                >
+                  <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+                    <div>
+                      <div className="flex flex-wrap items-center gap-2 text-xs">
+                        <span className="rounded bg-slate-100 px-2 py-0.5 font-bold text-[#0B1628]">
+                          {order.orderCode}
+                        </span>
+                        <span
+                          className={`rounded px-2 py-0.5 font-bold uppercase ${
+                            order.paymentMethod === "bkash"
+                              ? "bg-[#E2136E]/10 text-[#E2136E]"
+                              : "bg-[#F26522]/10 text-[#F26522]"
+                          }`}
+                        >
+                          {order.paymentMethod}
+                        </span>
+                        <span className="text-slate-500">
+                          TrxID: {order.trxId}
+                        </span>
+                      </div>
+                      <p className="font-heading mt-1 text-sm font-bold text-[#0B1628]">
+                        {order.bookTitle}
+                      </p>
+                      <p className="text-xs text-slate-500">
+                        {formatBdt(order.amountBdt)} • Sender:{" "}
+                        {order.senderNumber}
+                      </p>
+                      {order.status === "rejected" && order.rejectionReason && (
+                        <p className="mt-1 text-xs font-semibold text-red-600">
+                          কারণ: {order.rejectionReason}
+                        </p>
+                      )}
+                    </div>
+
+                    <div className="flex items-center gap-2">
+                      {order.status === "pending" && (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-3 py-1 text-xs font-bold text-amber-800">
+                          <Clock className="h-3.5 w-3.5" />
+                          পেন্ডিং
+                        </span>
+                      )}
+                      {order.status === "approved" && (
+                        <>
+                          <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-700">
+                            <CheckCircle2 className="h-3.5 w-3.5" />
+                            অ্যাপ্রুভড
+                          </span>
+                          {order.items[0] && (
+                            <Link
+                              href={`/read/${order.items[0].bookSlug}`}
+                              className="inline-flex min-h-[36px] items-center rounded-lg bg-[#0B1628] px-3 text-xs font-bold text-[#F5A623]"
+                            >
+                              পড়ুন
+                            </Link>
+                          )}
+                        </>
+                      )}
+                      {order.status === "rejected" && (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-red-50 px-3 py-1 text-xs font-bold text-red-700">
+                          <XCircle className="h-3.5 w-3.5" />
+                          বাতিল
+                        </span>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Visual 3-Step Order Progress Timeline */}
+                  <div className="mt-3 grid grid-cols-3 gap-2 border-t border-slate-100 pt-3 text-[11px] font-semibold">
+                    <div className="flex items-center gap-1.5 text-emerald-700">
+                      <span className="h-2 w-2 rounded-full bg-emerald-500" />
+                      <span>১. অর্ডার জমা</span>
+                    </div>
+                    <div
+                      className={`flex items-center gap-1.5 ${
+                        order.status === "approved"
+                          ? "text-emerald-700"
+                          : order.status === "rejected"
+                          ? "text-red-600"
+                          : "text-amber-700"
                       }`}
                     >
-                      {order.paymentMethod}
-                    </span>
-                    <span className="text-slate-500">TrxID: {order.trxId}</span>
-                  </div>
-                  <p className="font-heading mt-1 text-sm font-bold text-[#0B1628]">
-                    {order.bookTitle}
-                  </p>
-                  <p className="text-xs text-slate-500">
-                    {formatBdt(order.amountBdt)} • Sender: {order.senderNumber}
-                  </p>
-                  {order.status === "rejected" && order.rejectionReason && (
-                    <p className="mt-1 text-xs font-semibold text-red-600">
-                      কারণ: {order.rejectionReason}
-                    </p>
-                  )}
-                </div>
-
-                <div className="flex items-center gap-2">
-                  {order.status === "pending" && (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-3 py-1 text-xs font-bold text-amber-800">
-                      <Clock className="h-3.5 w-3.5" />
-                      পেন্ডিং
-                    </span>
-                  )}
-                  {order.status === "approved" && (
-                    <>
-                      <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-700">
-                        <CheckCircle2 className="h-3.5 w-3.5" />
-                        অ্যাপ্রুভড
+                      <span
+                        className={`h-2 w-2 rounded-full ${
+                          order.status === "approved"
+                            ? "bg-emerald-500"
+                            : order.status === "rejected"
+                            ? "bg-red-500"
+                            : "bg-amber-500"
+                        }`}
+                      />
+                      <span>২. পেমেন্ট যাচাই</span>
+                    </div>
+                    <div
+                      className={`flex items-center gap-1.5 ${
+                        order.status === "approved"
+                          ? "text-emerald-700"
+                          : order.status === "rejected"
+                          ? "text-red-600"
+                          : "text-slate-400"
+                      }`}
+                    >
+                      <span
+                        className={`h-2 w-2 rounded-full ${
+                          order.status === "approved"
+                            ? "bg-emerald-500"
+                            : order.status === "rejected"
+                            ? "bg-red-500"
+                            : "bg-slate-300"
+                        }`}
+                      />
+                      <span>
+                        {order.status === "rejected"
+                          ? "৩. বাতিল হয়েছে"
+                          : "৩. বই আনলকড"}
                       </span>
-                      {order.items[0] && (
-                        <Link
-                          href={`/read/${order.items[0].bookSlug}`}
-                          className="inline-flex min-h-[36px] items-center rounded-lg bg-[#0B1628] px-3 text-xs font-bold text-[#F5A623]"
-                        >
-                          পড়ুন
-                        </Link>
-                      )}
-                    </>
-                  )}
-                  {order.status === "rejected" && (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-red-50 px-3 py-1 text-xs font-bold text-red-700">
-                      <XCircle className="h-3.5 w-3.5" />
-                      বাতিল
-                    </span>
-                  )}
+                    </div>
+                  </div>
                 </div>
-              </div>
             ))}
           </div>
         )}

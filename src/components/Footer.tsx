@@ -37,6 +37,14 @@ export function Footer() {
             ড্যাশবোর্ড
           </Link>
           <a
+            href="https://result.bteb.gov.bd/result-search"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-amber-300"
+          >
+            BTEB রেজাল্ট
+          </a>
+          <a
             href={CHANNEL_INFO.youtubeUrl}
             target="_blank"
             rel="noopener noreferrer"
@@ -50,6 +58,10 @@ export function Footer() {
 
       <div className="border-t border-white/10 px-4 py-4 text-center text-xs text-slate-400">
         <p>© ২০২৬ Diploma Hunters ({CHANNEL_INFO.handle}) • পেমেন্ট: bKash ও Nagad</p>
+        <p className="mt-1 text-[11px] text-slate-500">
+          এটি শিক্ষার্থীদের জন্য তৈরি স্বাধীন নোটস প্ল্যাটফর্ম; BTEB-এর সাথে সরাসরি
+          কোনো প্রাতিষ্ঠানিক সম্পর্ক নেই।
+        </p>
         <p className="mt-1.5 text-[11px] text-slate-500">
           Made by{" "}
           <a

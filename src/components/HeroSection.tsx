@@ -1,6 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import { BookOpen, ShieldCheck } from "lucide-react";
+import { BookOpen, ExternalLink, ShieldCheck } from "lucide-react";
 import { CHANNEL_INFO } from "@/data/pdfs";
 import { assetUrl } from "@/lib/assetPath";
 import { YoutubeIcon } from "./YoutubeIcon";
@@ -32,7 +32,7 @@ export function HeroSection() {
               পড়ুন।
             </p>
 
-            <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center">
+            <div className="mt-6 flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:items-center">
               <Link
                 href="#books"
                 className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-xl bg-[#F5A623] px-5 py-2.5 text-sm font-bold text-[#0B1628]"
@@ -42,13 +42,23 @@ export function HeroSection() {
               </Link>
 
               <a
+                href="https://result.bteb.gov.bd/result-search"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-xl border border-[#F5A623]/40 bg-[#14233C] px-4 py-2.5 text-sm font-semibold text-[#F5A623]"
+              >
+                <span>BTEB রেজাল্ট</span>
+                <ExternalLink className="h-3.5 w-3.5" />
+              </a>
+
+              <a
                 href={CHANNEL_INFO.youtubeUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-xl border border-white/20 bg-[#14233C] px-5 py-2.5 text-sm font-semibold text-white"
+                className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-xl border border-white/20 bg-[#14233C] px-4 py-2.5 text-sm font-semibold text-white"
               >
                 <YoutubeIcon className="h-4 w-4 text-red-500" />
-                <span>YouTube চ্যানেল</span>
+                <span>YouTube</span>
               </a>
             </div>
 

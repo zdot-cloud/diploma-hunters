@@ -42,3 +42,4 @@ next-env.d.ts
 
 # local backend database & uploads
 /data/
+/PDF sell/

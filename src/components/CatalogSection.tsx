@@ -1,12 +1,15 @@
 "use client";
 
 import Link from "next/link";
+import { useMemo, useState } from "react";
 import {
   BookOpen,
   Check,
   CheckCircle2,
+  Search,
   ShoppingBag,
   ShoppingCart,
+  X,
 } from "lucide-react";
 import { useStore } from "@/context/StoreContext";
 import { formatBdt } from "@/data/pdfs";
@@ -15,6 +18,24 @@ import { PdfCover } from "./PdfCover";
 export function CatalogSection() {
   const { books, hasAccessToBook, addToCart, removeFromCart, isInCart } =
     useStore();
+
+  const [query, setQuery] = useState("");
+  const [selectedCode, setSelectedCode] = useState<string>("all");
+
+  const filteredBooks = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return books.filter((b) => {
+      const matchesCode = selectedCode === "all" || b.id === selectedCode;
+      if (!matchesCode) return false;
+      if (!q) return true;
+      return (
+        b.title.toLowerCase().includes(q) ||
+        b.shortTitle.toLowerCase().includes(q) ||
+        b.subjectCode.toLowerCase().includes(q) ||
+        b.subtitle.toLowerCase().includes(q)
+      );
+    });
+  }, [books, query, selectedCode]);
 
   return (
     <section id="books" className="mx-auto max-w-5xl px-4 py-10 sm:px-6 sm:py-12">
@@ -28,17 +49,87 @@ export function CatalogSection() {
           </h2>
         </div>
         <p className="text-xs text-slate-600 sm:text-sm">
-          মোট {books.length}টি বই পাওয়া যাচ্ছে
+          দেখানো হচ্ছে {filteredBooks.length}টি / মোট {books.length}টি বই
         </p>
       </div>
+
+      {/* Live Search & Quick Subject Filter */}
+      {books.length > 0 && (
+        <div className="mt-5 space-y-3">
+          <div className="relative">
+            <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-slate-400" />
+            <input
+              type="text"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="বইয়ের নাম বা বিষয় কোড দিয়ে খুঁজুন (যেমন: 25911, Mathematics, Physics)..."
+              className="min-h-[46px] w-full rounded-xl border border-slate-300 bg-white pr-10 pl-10 text-sm outline-none focus:border-[#0B1628]"
+            />
+            {query && (
+              <button
+                type="button"
+                onClick={() => setQuery("")}
+                aria-label="সার্চ মুছুন"
+                className="absolute top-1/2 right-2.5 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-lg text-slate-400"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            )}
+          </div>
+
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => setSelectedCode("all")}
+              className={`min-h-[36px] rounded-full px-3.5 text-xs font-bold ${
+                selectedCode === "all"
+                  ? "bg-[#0B1628] text-[#F5A623]"
+                  : "border border-slate-200 bg-white text-slate-700"
+              }`}
+            >
+              সব বিষয় ({books.length})
+            </button>
+            {books.map((b) => (
+              <button
+                key={b.id}
+                type="button"
+                onClick={() => setSelectedCode(b.id)}
+                className={`min-h-[36px] rounded-full px-3.5 text-xs font-bold ${
+                  selectedCode === b.id
+                    ? "bg-[#0B1628] text-[#F5A623]"
+                    : "border border-slate-200 bg-white text-slate-700"
+                }`}
+              >
+                {b.shortTitle}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
 
       {books.length === 0 ? (
         <div className="mt-6 rounded-xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-600">
           এখনো কোনো বই যোগ করা হয়নি।
         </div>
+      ) : filteredBooks.length === 0 ? (
+        <div className="mt-6 rounded-xl border border-dashed border-slate-300 bg-white p-8 text-center">
+          <p className="text-sm font-semibold text-slate-700">
+            &ldquo;{query}&rdquo; নামে কোনো বই পাওয়া যায়নি।
+          </p>
+          <button
+            type="button"
+            onClick={() => {
+              setQuery("");
+              setSelectedCode("all");
+            }}
+            className="mt-3 inline-flex min-h-[40px] items-center rounded-xl bg-[#0B1628] px-4 text-xs font-bold text-[#F5A623]"
+          >
+            সব বই দেখান
+          </button>
+        </div>
       ) : (
         <div className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2">
-          {books.map((book) => {
+          {filteredBooks.map((book) => {
             const unlocked = hasAccessToBook(book.id);
             const inCart = isInCart(book.id);
 

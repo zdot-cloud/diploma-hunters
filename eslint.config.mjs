@@ -12,6 +12,7 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "public/**",
+    "PDF sell/**",
     "next-env.d.ts",
   ]),
 ]);
