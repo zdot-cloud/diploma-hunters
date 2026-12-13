@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { BookOpen, ShieldCheck } from "lucide-react";
 import { CHANNEL_INFO } from "@/data/pdfs";
+import { assetUrl } from "@/lib/assetPath";
 import { YoutubeIcon } from "./YoutubeIcon";
 
 export function HeroSection() {
@@ -65,7 +66,7 @@ export function HeroSection() {
             <div className="w-full max-w-[320px] overflow-hidden rounded-2xl border-2 border-[#F5A623]/50 bg-[#14233C]">
               <div className="relative aspect-[4/4.2] w-full">
                 <Image
-                  src="/images/creator-panjabi.jpg"
+                  src={assetUrl("/images/creator-panjabi.jpg")}
                   alt="Diploma Hunters"
                   fill
                   priority
@@ -77,7 +78,7 @@ export function HeroSection() {
                 <div className="flex items-center gap-2.5">
                   <div className="relative h-8 w-8 shrink-0 overflow-hidden rounded-full bg-white ring-1 ring-[#F5A623]">
                     <Image
-                      src="/images/channel-logo.jpg"
+                      src={assetUrl("/images/channel-logo.jpg")}
                       alt="Logo"
                       fill
                       sizes="32px"

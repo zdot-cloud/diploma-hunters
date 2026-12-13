@@ -1,6 +1,7 @@
 /* eslint-disable @next/next/no-page-custom-font */
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
+import { assetUrl } from "@/lib/assetPath";
 import { StoreProvider } from "@/context/StoreContext";
 import { GlobalSecurityShield } from "@/components/GlobalSecurityShield";
 import { SiteOfflineGate } from "@/components/SiteOfflineGate";
@@ -10,8 +11,8 @@ export const metadata: Metadata = {
   description:
     "Diploma Hunters (@Diplomahunters) — ডিপ্লোমা ১ম সেমিস্টারের PDF হ্যান্ডনোটস ও সাজেশন। bKash ও Nagad-এ কিনুন এবং সরাসরি ব্রাউজারে পড়ুন।",
   icons: {
-    icon: "/images/channel-logo.jpg",
-    apple: "/images/channel-logo.jpg",
+    icon: assetUrl("/images/channel-logo.jpg"),
+    apple: assetUrl("/images/channel-logo.jpg"),
   },
 };
 

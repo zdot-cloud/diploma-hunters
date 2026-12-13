@@ -15,6 +15,7 @@ import {
   ZoomOut,
 } from "lucide-react";
 import { useStore } from "@/context/StoreContext";
+import { assetUrl } from "@/lib/assetPath";
 import { BookProduct } from "@/types/store";
 import { CustomSelect } from "./CustomSelect";
 
@@ -168,7 +169,7 @@ export function ProtectedPdfReader({ book }: { book: BookProduct }) {
         if (cancelled) return;
 
         const pdfjs = await import("pdfjs-dist");
-        pdfjs.GlobalWorkerOptions.workerSrc = "/pdf.worker.min.mjs";
+        pdfjs.GlobalWorkerOptions.workerSrc = assetUrl("/pdf.worker.min.mjs");
         const loadingTask = pdfjs.getDocument({
           data: new Uint8Array(buffer),
         });

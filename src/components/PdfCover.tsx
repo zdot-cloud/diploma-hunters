@@ -1,5 +1,6 @@
 import Image from "next/image";
 import { FileText } from "lucide-react";
+import { assetUrl } from "@/lib/assetPath";
 import { BookProduct } from "@/types/store";
 
 export function PdfCover({
@@ -67,7 +68,7 @@ export function PdfCover({
         <span className="inline-flex items-center gap-1.5 font-semibold text-white">
           <span className="relative inline-block h-4 w-4 overflow-hidden rounded-full bg-white">
             <Image
-              src="/images/channel-logo.jpg"
+              src={assetUrl("/images/channel-logo.jpg")}
               alt="Diploma Hunters"
               fill
               sizes="16px"

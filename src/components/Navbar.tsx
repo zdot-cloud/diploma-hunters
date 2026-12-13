@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { MoreVertical, ShoppingCart, X } from "lucide-react";
 import { Suspense, useState } from "react";
 import { useStore } from "@/context/StoreContext";
+import { assetUrl } from "@/lib/assetPath";
 
 function NavbarInner() {
   const pathname = usePathname();
@@ -31,7 +32,7 @@ function NavbarInner() {
           <Link href="/" className="flex items-center gap-2.5">
             <div className="relative h-9 w-9 shrink-0 overflow-hidden rounded-full bg-white ring-2 ring-[#F5A623]">
               <Image
-                src="/images/channel-logo.jpg"
+                src={assetUrl("/images/channel-logo.jpg")}
                 alt="Diploma Hunters"
                 fill
                 sizes="36px"

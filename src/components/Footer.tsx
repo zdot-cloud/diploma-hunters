@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { CHANNEL_INFO } from "@/data/pdfs";
+import { assetUrl } from "@/lib/assetPath";
 import { YoutubeIcon } from "./YoutubeIcon";
 
 export function Footer() {
@@ -10,7 +11,7 @@ export function Footer() {
         <div className="flex items-center gap-3">
           <div className="relative h-9 w-9 shrink-0 overflow-hidden rounded-full bg-white ring-2 ring-[#F5A623]">
             <Image
-              src="/images/channel-logo.jpg"
+              src={assetUrl("/images/channel-logo.jpg")}
               alt="Diploma Hunters"
               fill
               sizes="36px"

@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { Suspense } from "react";
 import { PowerOff } from "lucide-react";
 import { useStore } from "@/context/StoreContext";
+import { assetUrl } from "@/lib/assetPath";
 
 function OfflineGateInner({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -19,7 +20,7 @@ function OfflineGateInner({ children }: { children: React.ReactNode }) {
         <div className="w-full max-w-md rounded-2xl border border-[#F5A623]/30 bg-[#14233C] p-8 shadow-xl">
           <div className="mx-auto relative h-16 w-16 overflow-hidden rounded-full bg-white ring-2 ring-[#F5A623]">
             <Image
-              src="/images/channel-logo.jpg"
+              src={assetUrl("/images/channel-logo.jpg")}
               alt="Diploma Hunters"
               fill
               sizes="64px"
