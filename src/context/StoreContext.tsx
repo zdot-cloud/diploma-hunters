@@ -198,10 +198,116 @@ function writeClient(
   listeners.forEach((l) => l());
 }
 
+const STATIC_EXPORT = process.env.NEXT_PUBLIC_STATIC_EXPORT === "true";
+const STATIC_DB_KEY = "diploma_hunters_static_db_v1";
+
+function readStaticDb(): LocalDbSchema {
+  if (typeof window === "undefined") return DEFAULT_DB;
+  try {
+    const raw = localStorage.getItem(STATIC_DB_KEY);
+    if (!raw) return DEFAULT_DB;
+    return { ...DEFAULT_DB, ...(JSON.parse(raw) as Partial<LocalDbSchema>) };
+  } catch {
+    return DEFAULT_DB;
+  }
+}
+
+function writeStaticDb(next: LocalDbSchema) {
+  try {
+    localStorage.setItem(STATIC_DB_KEY, JSON.stringify(next));
+  } catch {
+    // ignore
+  }
+}
+
 async function postStoreAction(
   action: string,
   payload?: Record<string, unknown>
 ) {
+  if (STATIC_EXPORT) {
+    const db = readStaticDb();
+    const next: LocalDbSchema = {
+      ...db,
+      users: [...db.users],
+      books: [...db.books],
+      orders: [...db.orders],
+    };
+    let extra: Record<string, unknown> = {};
+
+    if (action === "loginWithGoogle" || action === "loginWithEmail") {
+      const email = String(payload?.email || "student@gmail.com")
+        .trim()
+        .toLowerCase();
+      const existing = next.users.find((u) => u.email.toLowerCase() === email);
+      const account: UserAccount = existing ?? {
+        id: `usr_${Date.now()}`,
+        fullName: String(payload?.fullName || payload?.name || "শিক্ষার্থী"),
+        email,
+        phone: String(payload?.phone || "দেওয়া হয়নি"),
+        department: String(payload?.department || "Computer Science & Technology (CST)"),
+        provider: action === "loginWithGoogle" ? "google" : "email",
+        role: "customer",
+        isBanned: false,
+        activeSessionId: `sess_${Date.now()}`,
+        joinedAt: new Date().toISOString(),
+      };
+      if (!existing) next.users = [account, ...next.users];
+      extra = { account };
+    } else if (action === "approveOrder") {
+      next.orders = next.orders.map((o) =>
+        o.id === payload?.orderId ? { ...o, status: "approved" } : o
+      );
+    } else if (action === "rejectOrder") {
+      next.orders = next.orders.map((o) =>
+        o.id === payload?.orderId
+          ? { ...o, status: "rejected", rejectionReason: String(payload?.reason || "") }
+          : o
+      );
+    } else if (action === "toggleBanUser") {
+      next.users = next.users.map((u) =>
+        u.id === payload?.userId ? { ...u, isBanned: !u.isBanned } : u
+      );
+    } else if (action === "submitOrder") {
+      const items = Array.isArray(payload?.items) ? payload.items : [];
+      const order: OrderRecord = {
+        id: `ord-${Date.now()}`,
+        orderCode: `DH-${Math.floor(1000 + Math.random() * 9000)}`,
+        userId: `usr_${Date.now()}`,
+        userName: String(payload?.buyerName || ""),
+        userEmail: String(payload?.buyerEmail || "").toLowerCase(),
+        userPhone: String(payload?.buyerPhone || ""),
+        items,
+        bookIds: items.map((i: { bookId: string }) => i.bookId),
+        bookTitle: items[0]?.bookTitle || "Book",
+        amountBdt: items.reduce((s: number, i: { priceBdt: number }) => s + Number(i.priceBdt || 0), 0),
+        paymentMethod: (payload?.paymentMethod as PaymentMethod) || "bkash",
+        senderNumber: String(payload?.senderNumber || ""),
+        trxId: String(payload?.trxId || "").toUpperCase(),
+        status: "pending",
+        createdAt: new Date().toISOString(),
+      };
+      next.orders = [order, ...next.orders];
+      extra = { order };
+    } else if (action === "setSiteOffline") {
+      next.siteControl = {
+        ...next.siteControl,
+        isOffline: Boolean(payload?.offline),
+        offlineMessage:
+          payload?.message !== undefined
+            ? String(payload.message)
+            : next.siteControl.offlineMessage,
+      };
+    } else if (action === "updatePaymentSettings") {
+      next.paymentSettings = { ...next.paymentSettings, ...(payload || {}) };
+    } else if (action === "resetAllData") {
+      writeStaticDb(DEFAULT_DB);
+      return { ok: true, db: DEFAULT_DB };
+    }
+
+    writeStaticDb(next);
+    return { ok: true, db: next, ...extra };
+  }
+
   const res = await fetch("/api/store", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -220,6 +326,10 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [db, setDb] = useState<LocalDbSchema>(DEFAULT_DB);
 
   const refreshFromServer = useCallback(async () => {
+    if (STATIC_EXPORT) {
+      setDb(readStaticDb());
+      return;
+    }
     try {
       const res = await fetch("/api/store", { cache: "no-store" });
       if (res.ok) {
@@ -233,12 +343,14 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     let cancelled = false;
-    fetch("/api/store", { cache: "no-store" })
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data: LocalDbSchema | null) => {
-        if (!cancelled && data) setDb(data);
-      })
-      .catch(() => {});
+    if (!STATIC_EXPORT) {
+      fetch("/api/store", { cache: "no-store" })
+        .then((res) => (res.ok ? res.json() : null))
+        .then((data: LocalDbSchema | null) => {
+          if (!cancelled && data) setDb(data);
+        })
+        .catch(() => {});
+    }
 
     const onFocus = () => {
       void refreshFromServer();
