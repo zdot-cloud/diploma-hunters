@@ -1,51 +1,71 @@
-/* eslint-disable @next/next/no-page-custom-font */
-import type { Metadata, Viewport } from "next";
+import type { Metadata } from "next";
+import Script from "next/script";
 import "./globals.css";
-import { assetUrl } from "@/lib/assetPath";
-import { StoreProvider } from "@/context/StoreContext";
-import { GlobalSecurityShield } from "@/components/GlobalSecurityShield";
-import { SiteOfflineGate } from "@/components/SiteOfflineGate";
+import { Toaster } from "@/components/ui/sonner";
+import { TooltipProvider } from "@/components/ui/tooltip";
+import { HideHostBadge } from "@/components/site/hide-host-badge";
+import { ContentProtection } from "@/components/site/content-protection";
+import { getLocale } from "@/lib/locale";
 
 export const metadata: Metadata = {
-  title: "Diploma Hunters — ১ম সেমিস্টার PDF নোটস ও সাজেশন",
-  description:
-    "Diploma Hunters (@Diplomahunters) — ডিপ্লোমা ১ম সেমিস্টারের PDF হ্যান্ডনোটস ও সাজেশন। bKash ও Nagad-এ কিনুন এবং সরাসরি ব্রাউজারে পড়ুন।",
-  icons: {
-    icon: assetUrl("/images/channel-logo.jpg"),
-    apple: assetUrl("/images/channel-logo.jpg"),
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "https://diplomahunters.netlify.app"),
+  title: {
+    default: "Diploma Hunters — First Semester PDF Notes for Diploma Students",
+    template: "%s | Diploma Hunters",
   },
+  description:
+    "Premium, exam-focused PDF notes for Polytechnic Diploma First Year, First Semester students. Curated by Diploma Hunters.",
+  keywords: [
+    "Diploma Hunters",
+    "polytechnic notes",
+    "diploma first semester PDF",
+    "BTEB exam notes",
+    "engineering drawing notes",
+    "diploma Bangladesh",
+  ],
+  authors: [{ name: "Diploma Hunters" }],
+  creator: "Diploma Hunters",
+  openGraph: {
+    type: "website",
+    locale: "en_BD",
+    siteName: "Diploma Hunters",
+    title: "Diploma Hunters — First Semester PDF Notes",
+    description:
+      "Exam-focused PDF notes for Polytechnic Diploma First Year, First Semester. Learn smarter, score higher.",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Diploma Hunters — First Semester PDF Notes",
+    description: "Exam-focused PDF notes for Polytechnic Diploma students in Bangladesh.",
+  },
+  robots: { index: true, follow: true },
 };
 
-export const viewport: Viewport = {
-  width: "device-width",
-  initialScale: 1,
-  themeColor: "#0b1628",
-};
-
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const locale = await getLocale();
   return (
-    <html lang="bn" className="h-full antialiased">
+    <html lang={locale} suppressHydrationWarning>
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link
-          rel="preconnect"
-          href="https://fonts.gstatic.com"
-          crossOrigin="anonymous"
-        />
-        <link
-          href="https://fonts.googleapis.com/css2?family=Baloo+Da+2:wght@500;600;700;800&family=Hind+Siliguri:wght@400;500;600;700&family=Noto+Serif+Bengali:wght@600;700&display=swap"
+          href="https://fonts.googleapis.com/css2?family=Baloo+Da+2:wght@500;600;700;800&family=Hind+Siliguri:wght@400;500;600;700&display=swap"
           rel="stylesheet"
         />
       </head>
-      <body className="flex min-h-full flex-col bg-[#F8FAFC] text-[#0B1628]">
-        <GlobalSecurityShield />
-        <StoreProvider>
-          <SiteOfflineGate>{children}</SiteOfflineGate>
-        </StoreProvider>
+      <body className="font-sans antialiased" suppressHydrationWarning>
+        <HideHostBadge />
+        <ContentProtection />
+        <TooltipProvider>
+          <Toaster position="top-center" richColors />
+          {children}
+        </TooltipProvider>
+        {/* WARNING FOR AGENT: DO NOT REMOVE THIS SCRIPT */}
+        <Script src="https://cdn.jsdelivr.net/gh/IdeavoAI/ideavo-scripts@latest/scripts/ideavo.min.js" />
       </body>
     </html>
   );

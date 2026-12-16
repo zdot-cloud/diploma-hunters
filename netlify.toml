@@ -1,0 +1,14 @@
+[build]
+  command = "npm run build"
+  publish = ".next"
+
+[build.environment]
+  NODE_VERSION = "20"
+
+[[plugins]]
+  package = "@netlify/plugin-nextjs"
+
+# Keep the Next.js server runtime for Supabase auth cookies and server actions.
+# Do not switch this site to static export.
+[functions]
+  node_bundler = "esbuild"

@@ -2,36 +2,53 @@
 
 # dependencies
 /node_modules
-/.pnp
-.pnp.*
-.yarn/*
-!.yarn/patches
-!.yarn/plugins
-!.yarn/releases
-!.yarn/versions
+
+# lock files (using bun)
+package-lock.json
+yarn.lock
+pnpm-lock.yaml
 
 # testing
 /coverage
+.nyc_output
+*.lcov
+.jest-cache
 
 # next.js
 /.next/
 /out/
+.next
+.swc
 
 # production
 /build
+/dist
 
 # misc
 .DS_Store
 *.pem
+.AppleDouble
+.LSOverride
+Thumbs.db
+Desktop.ini
 
 # debug
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
-.pnpm-debug.log*
+bun-debug.log*
+pnpm-debug.log*
+lerna-debug.log*
+ideavo-server.log
+ideavo-build.log
+.ideavo-attachments
 
-# env files (can opt-in for committing if needed)
-.env*
+# environment variables
+.env
+.env*.local
+.env.development.local
+.env.test.local
+.env.production.local
 
 # vercel
 .vercel
@@ -39,7 +56,63 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+.tsbuildinfo
 
-# local backend database & uploads
-/data/
-/PDF sell/
+# database
+prisma/*.db
+prisma/*.db-journal
+*.sqlite
+*.sqlite3
+
+# IDE - VSCode
+.vscode/*
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/extensions.json
+!.vscode/*.code-snippets
+.history/
+*.vsix
+
+# IDE - JetBrains
+.idea/
+*.iml
+*.iws
+*.ipr
+.idea_modules/
+*.swp
+*.swo
+
+# IDE - other
+*.sublime-workspace
+*.sublime-project
+.vs/
+
+# OS files
+*~
+.directory
+.Spotlight-V100
+.Trashes
+._*
+ehthumbs.db
+$RECYCLE.BIN/
+
+# temporary files
+*.tmp
+*.temp
+*.log
+*.cache
+.cache/
+
+# monorepo
+.turbo
+.npmrc
+
+# local files
+.local
+
+# Ideavo specific
+.ideavo/project
+# next-agents-md
+.next-docs/
+PDF sell/

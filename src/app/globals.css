@@ -1,73 +1,282 @@
 @import "tailwindcss";
+@import "tw-animate-css";
 
-@theme {
-  --color-navy: #0b1628;
-  --color-navy-soft: #14233c;
-  --color-gold: #f5a623;
-  --color-gold-dark: #c97f0a;
-  --color-bkash: #e2136e;
-  --color-nagad: #f26522;
+@custom-variant dark (&:is(.dark *));
 
-  --font-sans: "Hind Siliguri", "Noto Sans Bengali", system-ui, sans-serif;
-  --font-heading: "Baloo Da 2", "Hind Siliguri", "Noto Sans Bengali", system-ui, sans-serif;
-  --font-serif-bn: "Noto Serif Bengali", "Hind Siliguri", serif;
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-body);
+  --font-display: var(--font-heading);
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-chart-5: var(--chart-5);
+  --color-chart-4: var(--chart-4);
+  --color-chart-3: var(--chart-3);
+  --color-chart-2: var(--chart-2);
+  --color-chart-1: var(--chart-1);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --color-brand: var(--brand);
+  --color-brand-foreground: var(--brand-foreground);
+  --color-brand-soft: var(--brand-soft);
+  --color-ink: var(--ink);
+  --color-surface: var(--surface);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --radius-2xl: calc(var(--radius) + 10px);
 }
 
-html {
-  scroll-behavior: smooth;
-  -webkit-tap-highlight-color: transparent;
+:root {
+  --font-body: "Hind Siliguri", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-heading: "Baloo Da 2", "Hind Siliguri", ui-sans-serif, system-ui, sans-serif;
+  --radius: 0.875rem;
+  --background: #fdfcf9;
+  --foreground: #0f1d2e;
+  --card: #ffffff;
+  --card-foreground: #0f1d2e;
+  --popover: #ffffff;
+  --popover-foreground: #0f1d2e;
+  --primary: #0f1d2e;
+  --primary-foreground: #fdfcf9;
+  --secondary: #f4f2eb;
+  --secondary-foreground: #0f1d2e;
+  --muted: #f4f2eb;
+  --muted-foreground: #5c6673;
+  --accent: #fef6df;
+  --accent-foreground: #0f1d2e;
+  --destructive: #d92d20;
+  --border: #e6e3d8;
+  --input: #e6e3d8;
+  --ring: #f5b014;
+  --brand: #f5b014;
+  --brand-foreground: #0f1d2e;
+  --brand-soft: #fef6df;
+  --ink: #0f1d2e;
+  --surface: #ffffff;
+  --chart-1: #f5b014;
+  --chart-2: #0f1d2e;
+  --chart-3: #6e7b8b;
+  --chart-4: #e09900;
+  --chart-5: #1f334a;
+  --sidebar: #ffffff;
+  --sidebar-foreground: #0f1d2e;
+  --sidebar-primary: #0f1d2e;
+  --sidebar-primary-foreground: #fdfcf9;
+  --sidebar-accent: #fef6df;
+  --sidebar-accent-foreground: #0f1d2e;
+  --sidebar-border: #e6e3d8;
+  --sidebar-ring: #f5b014;
 }
 
-body {
-  background-color: #f8fafc;
-  color: #0b1628;
-  font-family: var(--font-sans);
-  text-rendering: optimizeLegibility;
-  -webkit-user-select: none;
-  -moz-user-select: none;
-  user-select: none;
-  -webkit-touch-callout: none;
+.dark {
+  --background: #0b1522;
+  --foreground: #faf9f4;
+  --card: #112033;
+  --card-foreground: #faf9f4;
+  --popover: #112033;
+  --popover-foreground: #faf9f4;
+  --primary: #f5b014;
+  --primary-foreground: #0f1d2e;
+  --secondary: #192b42;
+  --secondary-foreground: #faf9f4;
+  --muted: #192b42;
+  --muted-foreground: #9ba7b5;
+  --accent: #22344c;
+  --accent-foreground: #faf9f4;
+  --destructive: #f97066;
+  --border: #ffffff1a;
+  --input: #ffffff1f;
+  --ring: #f5b014;
+  --brand: #f5b014;
+  --brand-foreground: #0f1d2e;
+  --brand-soft: #2a2410;
+  --ink: #faf9f4;
+  --surface: #112033;
+  --sidebar: #112033;
+  --sidebar-foreground: #faf9f4;
+  --sidebar-primary: #f5b014;
+  --sidebar-primary-foreground: #0f1d2e;
+  --sidebar-accent: #22344c;
+  --sidebar-accent-foreground: #faf9f4;
+  --sidebar-border: #ffffff1a;
+  --sidebar-ring: #f5b014;
 }
 
-input,
-textarea,
-select {
-  -webkit-user-select: text;
-  -moz-user-select: text;
-  user-select: text;
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    scroll-behavior: smooth;
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    @apply bg-background text-foreground antialiased;
+    font-feature-settings: "ss01", "cv11";
+  }
+  ::selection {
+    background: #f5b014;
+    color: #0f1d2e;
+  }
+  h1, h2, h3, h4, .font-display {
+    font-family: var(--font-heading), var(--font-body), ui-sans-serif, system-ui;
+    letter-spacing: -0.03em;
+  }
 }
 
-img,
-canvas {
-  -webkit-user-drag: none;
-  user-drag: none;
-  -webkit-touch-callout: none;
+@layer utilities {
+  .container-page {
+    width: 100%;
+    margin-inline: auto;
+    max-width: 80rem;
+    padding-inline: 1.25rem;
+  }
+  @media (min-width: 768px) {
+    .container-page { padding-inline: 2rem; }
+  }
+  .text-balance { text-wrap: balance; }
+  .text-pretty { text-wrap: pretty; }
+  .shadow-soft {
+    box-shadow: 0 1px 2px rgba(11, 11, 12, 0.04), 0 12px 40px -18px rgba(11, 11, 12, 0.22);
+  }
+  .shadow-lift {
+    box-shadow: 0 2px 4px rgba(11, 11, 12, 0.04), 0 28px 60px -24px rgba(11, 11, 12, 0.35);
+  }
+  .brand-grid {
+    background-image: linear-gradient(to right, rgba(11, 11, 12, 0.05) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(11, 11, 12, 0.05) 1px, transparent 1px);
+    background-size: 44px 44px;
+  }
+  .brand-dots {
+    background-image: radial-gradient(rgba(11, 11, 12, 0.16) 1px, transparent 1px);
+    background-size: 18px 18px;
+  }
+  .yellow-highlight {
+    position: relative;
+    z-index: 0;
+    white-space: nowrap;
+  }
+  .yellow-highlight::after {
+    content: "";
+    position: absolute;
+    left: -0.06em;
+    right: -0.06em;
+    bottom: 0.05em;
+    height: 0.38em;
+    background: var(--brand);
+    z-index: -1;
+    transform: rotate(-1.2deg);
+    border-radius: 2px;
+  }
+  .marquee-track {
+    animation: marquee 28s linear infinite;
+  }
+  .animate-rise {
+    animation: rise 0.6s cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+  .animate-fade {
+    animation: fade 0.5s ease both;
+  }
+  .no-scrollbar::-webkit-scrollbar { display: none; }
+  .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
 }
 
-h1,
-h2,
-h3,
-h4,
-.font-heading {
-  font-family: var(--font-heading);
+@keyframes marquee {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
 }
 
-.font-serif-bn {
-  font-family: var(--font-serif-bn);
+@keyframes rise {
+  from { opacity: 0; transform: translateY(18px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 
-/* Protected In-Browser Reader Anti-Piracy */
-.protected-reader {
-  -webkit-user-select: none;
-  -moz-user-select: none;
-  user-select: none;
-  -webkit-touch-callout: none;
+@keyframes fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .marquee-track { animation: none; }
+  .animate-rise,
+  .animate-fade { animation: none; }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}
+
+nextjs-portal,
+iframe#nl-badge-frame,
+iframe[title*="Netlify" i],
+iframe[data-nl-ready],
+#nl-badge,
+.nl-badge {
+  display: none !important;
+  visibility: hidden !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+  width: 0 !important;
+  height: 0 !important;
+}
+
+html.user-protected,
+html.user-protected *,
+body.user-protected,
+body.user-protected * {
+  user-select: none !important;
+  -webkit-user-select: none !important;
+  -moz-user-select: none !important;
+  -ms-user-select: none !important;
+  -webkit-touch-callout: none !important;
+}
+
+html.user-protected input,
+html.user-protected textarea,
+body.user-protected input,
+body.user-protected textarea {
+  user-select: text !important;
+  -webkit-user-select: text !important;
+  -moz-user-select: text !important;
+}
+
+body.user-protected img,
+body.user-protected canvas {
+  -webkit-user-drag: none !important;
+  user-drag: none !important;
 }
 
 @media print {
-  html,
-  body,
-  body * {
+  body.user-protected,
+  html.user-protected {
     display: none !important;
     visibility: hidden !important;
   }
