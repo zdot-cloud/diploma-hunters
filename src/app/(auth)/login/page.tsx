@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { LoginForm } from "@/components/auth/auth-forms";
+import { FormNotice, LoginForm } from "@/components/auth/auth-forms";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { safeNextPath } from "@/lib/server-utils";
 import { getLocale } from "@/lib/locale";
@@ -26,7 +26,7 @@ const copy = {
   },
 } satisfies Record<Locale, unknown>;
 
-type SearchParams = Promise<{ next?: string; error?: string }>;
+type SearchParams = Promise<{ next?: string; error?: string; notice?: string }>;
 
 export default async function LoginPage({ searchParams }: { searchParams: SearchParams }) {
   const params = await searchParams;
@@ -34,6 +34,10 @@ export default async function LoginPage({ searchParams }: { searchParams: Search
   const c = copy[locale];
   const next = safeNextPath(params.next, "/dashboard");
   const initialError = params.error === "not-configured" ? c.notConfigured : undefined;
+  const reloginNotice =
+    params.notice === "relogin"
+      ? "নিরাপত্তার কারণে আপনার পূর্ববর্তী সেশন রিসেট করা হয়েছে। অনুগ্রহ করে আপনার মোবাইল নাম্বার ও পাসওয়ার্ড দিয়ে পুনরায় লগ ইন করুন।"
+      : undefined;
 
   return (
     <div>
@@ -43,6 +47,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Search
           <code className="rounded bg-amber-100 px-1">.env</code> {c.notConnectedPost}
         </div>
       )}
+      <FormNotice message={reloginNotice} />
       <LoginForm next={next} initialError={initialError} locale={locale} />
       <p className="mt-6 text-center text-[11px] leading-relaxed text-black/45">
         {c.helpPre}{" "}

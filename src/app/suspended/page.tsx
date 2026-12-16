@@ -69,14 +69,23 @@ export default async function SuspendedPage({
                 @diplomahunters.byshad
               </p>
             </a>
-            <form action={signOutAction}>
-              <button
-                type="submit"
+            {auth ? (
+              <form action={signOutAction}>
+                <button
+                  type="submit"
+                  className="flex h-11 w-full items-center justify-center rounded-xl border border-black/15 text-sm font-semibold text-ink hover:bg-black/5"
+                >
+                  {c.logout}
+                </button>
+              </form>
+            ) : (
+              <Link
+                href="/"
                 className="flex h-11 w-full items-center justify-center rounded-xl border border-black/15 text-sm font-semibold text-ink hover:bg-black/5"
               >
-                {c.logout}
-              </button>
-            </form>
+                হোমে ফিরে যান
+              </Link>
+            )}
           </div>
         </div>
       </div>

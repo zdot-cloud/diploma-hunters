@@ -2,9 +2,10 @@
 
 import Link from "next/link";
 import { ArrowLeft, FileText, Layers, LockKeyhole, Maximize2, Minimize2 } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { ContentProtection } from "@/components/site/content-protection";
 import { CanvasPdfViewer } from "@/components/reader/canvas-pdf-viewer";
+import { clearEncryptedPdfCache } from "@/lib/encrypted-pdf-cache";
 import type { BundlePdfItem } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -69,6 +70,57 @@ export function BundleReader({
   const [activeId, setActiveId] = useState(defaultId);
   const activePdf = items.find((i) => i.id === activeId) ?? items[0];
 
+  // Online-only live session & ban check (even when reading locally encrypted cached PDFs!)
+  const verifyOnlineSession = useCallback(async () => {
+    if (!useSignedApi) return;
+    try {
+      const res = await fetch(`/api/session-check?productId=${encodeURIComponent(productId)}`, {
+        credentials: "same-origin",
+        cache: "no-store",
+      });
+      if (!res.ok) {
+        let reason = "relogin";
+        try {
+          const data = (await res.json()) as { reason?: string };
+          if (data?.reason) reason = data.reason;
+        } catch {
+          // ignore
+        }
+        await clearEncryptedPdfCache();
+        if (reason === "banned") {
+          window.location.replace("/suspended?reason=device");
+        } else if (reason === "unpurchased") {
+          window.location.replace("/dashboard");
+        } else {
+          window.location.replace("/login?notice=relogin");
+        }
+      }
+    } catch {
+      // Transient offline blip shouldn't break active reading until next online check
+    }
+  }, [productId, useSignedApi]);
+
+  useEffect(() => {
+    if (!useSignedApi) return;
+    void verifyOnlineSession();
+
+    const interval = window.setInterval(() => {
+      void verifyOnlineSession();
+    }, 25_000);
+
+    const onVisibility = () => {
+      if (!document.hidden) {
+        void verifyOnlineSession();
+      }
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+
+    return () => {
+      window.clearInterval(interval);
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
+  }, [useSignedApi, verifyOnlineSession, activeId]);
+
   async function toggleFullscreen() {
     if (!document.fullscreenElement) {
       await containerRef.current?.requestFullscreen();
@@ -84,21 +136,22 @@ export function BundleReader({
       onContextMenu={(e) => e.preventDefault()}
     >
       <ContentProtection />
-      <header className="z-40 flex h-14 shrink-0 items-center justify-between gap-3 border-b border-black/10 bg-white px-4">
-        <div className="flex min-w-0 items-center gap-3">
+      <header className="z-40 flex h-14 shrink-0 items-center justify-between gap-2 border-b border-black/10 bg-white px-3 sm:gap-3 sm:px-4">
+        <div className="flex min-w-0 items-center gap-2 sm:gap-3">
           <Link
             href="/dashboard"
-            className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-black/15 bg-white px-3 py-1.5 text-xs font-bold text-ink transition hover:bg-black/5"
+            className="inline-flex shrink-0 items-center gap-1 rounded-full border border-black/15 bg-white px-2.5 py-1.5 text-xs font-bold text-ink transition hover:bg-black/5 sm:gap-1.5 sm:px-3"
           >
-            <ArrowLeft className="size-3.5" /> ড্যাশবোর্ড
+            <ArrowLeft className="size-3.5" />
+            <span className="hidden sm:inline">ড্যাশবোর্ড</span>
           </Link>
           <div className="min-w-0">
-            <h1 className="truncate font-display text-sm font-bold text-ink">
+            <h1 className="truncate py-0.5 font-display text-xs font-bold leading-snug text-ink sm:text-sm">
               {productTitle} — {activePdf.title}
             </h1>
-            <p className="flex items-center gap-1 text-[11px] text-black/50">
-              <LockKeyhole className="size-3 shrink-0" /> ১০০% সুরক্ষিত অনলাইন রিডিং (ডাউনলোড বন্ধ)
-              {items.length > 1 ? ` · মোট ${items.length}টি পিডিএফ` : ""}
+            <p className="flex items-center gap-1 truncate text-[10px] text-black/50 sm:text-[11px]">
+              <LockKeyhole className="size-3 shrink-0" /> সুরক্ষিত অনলাইন রিডিং (ডাউনলোড বন্ধ)
+              {items.length > 1 ? ` · ${items.length}টি পিডিএফ` : ""}
             </p>
           </div>
         </div>
@@ -106,15 +159,18 @@ export function BundleReader({
         <button
           type="button"
           onClick={toggleFullscreen}
-          className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-ink px-3.5 py-1.5 text-xs font-semibold text-white transition hover:bg-black"
+          aria-label={isFullscreen ? "সাধারণ ভিউ" : "ফুল স্ক্রিন"}
+          className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-ink px-2.5 py-1.5 text-xs font-semibold text-white transition hover:bg-black sm:px-3.5"
         >
           {isFullscreen ? (
             <>
-              <Minimize2 className="size-3.5" /> সাধারণ ভিউ
+              <Minimize2 className="size-3.5" />
+              <span className="hidden sm:inline">সাধারণ ভিউ</span>
             </>
           ) : (
             <>
-              <Maximize2 className="size-3.5" /> ফুল স্ক্রিন
+              <Maximize2 className="size-3.5" />
+              <span className="hidden sm:inline">ফুল স্ক্রিন</span>
             </>
           )}
         </button>

@@ -10,10 +10,10 @@ export function Logo({
   compact?: boolean;
 }) {
   return (
-    <span className={cn("inline-flex items-center gap-2.5", className)}>
+    <span className={cn("inline-flex shrink-0 items-center gap-2 sm:gap-2.5", className)}>
       <span
         className={cn(
-          "relative block size-10 shrink-0 overflow-hidden rounded-full ring-2 shadow-sm",
+          "relative block size-9 shrink-0 overflow-hidden rounded-full ring-2 shadow-sm sm:size-10",
           tone === "light" ? "ring-brand/80 bg-white" : "ring-brand bg-white"
         )}
       >
@@ -26,7 +26,7 @@ export function Logo({
       {!compact && (
         <span
           className={cn(
-            "font-display text-[17px] font-bold leading-none tracking-[-0.03em]",
+            "whitespace-nowrap font-display text-[15px] font-bold leading-none tracking-[-0.03em] sm:text-[17px]",
             tone === "light" ? "text-white" : "text-ink"
           )}
         >

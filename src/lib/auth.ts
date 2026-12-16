@@ -38,6 +38,7 @@ export const getCurrentUser = cache(async (): Promise<AuthContext | null> => {
           isSuspended: Boolean(profileRow.is_suspended),
           activeDeviceId: (profileRow.active_device_id as string | null) ?? null,
           banReason: (profileRow.ban_reason as string | null) ?? null,
+          sessionVersion: Number(profileRow.session_version ?? 1),
           createdAt: profileRow.created_at,
         }
       : null;
@@ -54,15 +55,18 @@ export async function requireUser(nextPath = "/dashboard"): Promise<AuthContext>
     redirect(`/login?next=${encodeURIComponent(nextPath)}`);
   }
   if (auth.profile?.isSuspended) {
-    redirect("/suspended");
+    redirect("/suspended?reason=device");
   }
-  const deviceOk = await verifyActiveDeviceSession(
+  const status = await verifyActiveDeviceSession(
     auth.user.id,
     auth.isAdmin,
-    auth.profile?.activeDeviceId
+    auth.profile
   );
-  if (!deviceOk) {
+  if (status === "banned") {
     redirect("/suspended?reason=device");
+  }
+  if (status === "relogin") {
+    redirect(`/login?notice=relogin&next=${encodeURIComponent(nextPath)}`);
   }
   return auth;
 }

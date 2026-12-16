@@ -39,6 +39,7 @@ export type Profile = {
   isSuspended: boolean;
   activeDeviceId?: string | null;
   banReason?: string | null;
+  sessionVersion?: number;
   createdAt: string;
 };
 

@@ -25,9 +25,12 @@ export default async function PdfReaderPage({
   ]);
 
   const auth = await getCurrentUser();
-  const isAdmin = panelAdmin || Boolean(auth?.isAdmin);
+  // IMPORTANT: If a non-admin student account is logged in, ALWAYS enforce student ban/device-lock/purchase rules
+  // even if a panel admin cookie also exists in the same browser!
+  const isPurePanelAdmin = panelAdmin && !auth;
+  const isAdmin = isPurePanelAdmin || Boolean(auth?.isAdmin);
 
-  if (!siteStatus.siteEnabled && !isAdmin) {
+  if (!siteStatus.siteEnabled && !isAdmin && !panelAdmin) {
     return <MaintenanceScreen message={siteStatus.maintenanceMessage} />;
   }
 

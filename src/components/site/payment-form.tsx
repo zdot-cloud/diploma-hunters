@@ -45,23 +45,30 @@ export function PaymentForm({
         </Label>
         <div className="mt-2 grid grid-cols-3 gap-2">
           {[
-            { value: "bkash", label: "বিকাশ (bKash)", color: "#E2136E" },
-            { value: "nagad", label: "নগদ (Nagad)", color: "#F6921E" },
-            { value: "rocket", label: "রকেট (Rocket)", color: "#8C3494" },
+            { value: "bkash", label: "বিকাশ", sub: "bKash", color: "#E2136E" },
+            { value: "nagad", label: "নগদ", sub: "Nagad", color: "#F6921E" },
+            { value: "rocket", label: "রকেট", sub: "Rocket", color: "#8C3494" },
           ].map((method) => (
             <label
               key={method.value}
-              className="group relative flex cursor-pointer items-center gap-2 rounded-xl border border-black/15 bg-white px-3 py-3 transition has-[:checked]:border-ink has-[:checked]:bg-black/[0.03] has-[:checked]:ring-1 has-[:checked]:ring-ink"
+              className="group relative flex cursor-pointer flex-col items-start gap-1 rounded-xl border border-black/15 bg-white px-2.5 py-2.5 transition has-[:checked]:border-ink has-[:checked]:bg-black/[0.03] has-[:checked]:ring-1 has-[:checked]:ring-ink sm:flex-row sm:items-center sm:gap-2 sm:px-3 sm:py-3"
             >
-              <input
-                type="radio"
-                name="method"
-                value={method.value}
-                required
-                className="size-4 accent-black"
-              />
-              <span className="size-2.5 shrink-0 rounded-full" style={{ backgroundColor: method.color }} />
-              <span className="text-xs font-bold text-ink sm:text-sm">{method.label}</span>
+              <div className="flex items-center gap-1.5">
+                <input
+                  type="radio"
+                  name="method"
+                  value={method.value}
+                  required
+                  className="size-4 accent-black"
+                />
+                <span className="size-2.5 shrink-0 rounded-full" style={{ backgroundColor: method.color }} />
+              </div>
+              <span className="text-xs font-bold leading-tight text-ink sm:text-sm">
+                {method.label}
+                <span className="block text-[10px] font-medium text-black/45 sm:ml-1 sm:inline">
+                  ({method.sub})
+                </span>
+              </span>
             </label>
           ))}
         </div>

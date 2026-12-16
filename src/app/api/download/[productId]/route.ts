@@ -42,19 +42,10 @@ export async function GET(
     return NextResponse.redirect(`${origin}/login?next=${encodeURIComponent(`/api/download/${productId}`)}`);
   }
 
-  let isAdmin = isPanelAuthorized;
+  // Only treat as admin bypass when pure panel admin/dev (no regular student logged in) or user has admin_roles
+  let isAdmin = !user && isPanelAuthorized;
 
-  if (user && !isAdmin) {
-    const { data: profile } = await supabase
-      .from("profiles")
-      .select("is_suspended, active_device_id")
-      .eq("id", user.id)
-      .maybeSingle();
-
-    if (profile?.is_suspended) {
-      return NextResponse.json({ error: "Account suspended." }, { status: 403 });
-    }
-
+  if (user) {
     const { data: adminRow } = await supabase
       .from("admin_roles")
       .select("role")
@@ -63,13 +54,22 @@ export async function GET(
     isAdmin = Boolean(adminRow?.role);
 
     if (!isAdmin) {
-      const deviceOk = await verifyActiveDeviceSession(
-        user.id,
-        false,
-        (profile?.active_device_id as string | null) ?? null
-      );
-      if (!deviceOk) {
-        return NextResponse.json({ error: "Device lock violation." }, { status: 403 });
+      const { data: profile } = await supabase
+        .from("profiles")
+        .select("is_suspended, active_device_id, session_version")
+        .eq("id", user.id)
+        .maybeSingle();
+
+      const status = await verifyActiveDeviceSession(user.id, false, {
+        isSuspended: Boolean(profile?.is_suspended),
+        activeDeviceId: (profile?.active_device_id as string | null) ?? null,
+        sessionVersion: Number(profile?.session_version ?? 1),
+      });
+      if (status !== "ok") {
+        return NextResponse.json(
+          { error: status === "banned" ? "Account suspended / device lock violation." : "Session expired. Please log in again." },
+          { status: 403 }
+        );
       }
       if (rateLimited(`${user.id}:${productId}`, 60)) {
         return NextResponse.json({ error: "Too many requests. Please wait a minute." }, { status: 429 });

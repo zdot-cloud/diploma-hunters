@@ -97,47 +97,85 @@ export default async function StudentDashboardPage() {
           {orders.length === 0 ? (
             <div className="p-8 text-center text-sm text-black/50">এখনো কোনো অর্ডার করা হয়নি।</div>
           ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-sm">
-                <thead className="border-b border-black/8 bg-[#faf9f5] text-xs font-bold text-black/55">
-                  <tr>
-                    <th className="px-5 py-3.5">অর্ডার নং</th>
-                    <th className="px-5 py-3.5">বইয়ের নাম</th>
-                    <th className="px-5 py-3.5">মাধ্যম</th>
-                    <th className="px-5 py-3.5">মূল্য</th>
-                    <th className="px-5 py-3.5">অবস্থা</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-black/8">
-                  {orders.map((order) => {
-                    const payment = order.payments?.[0];
-                    return (
-                      <tr key={order.id}>
-                        <td className="px-5 py-4 font-semibold text-ink">
-                          <Link href={`/checkout/${order.orderCode}`} className="hover:underline">
-                            {order.orderCode}
-                          </Link>
-                        </td>
-                        <td className="px-5 py-4 text-black/75">
-                          {order.products?.title ?? "PDF প্যাক"}
-                        </td>
-                        <td className="px-5 py-4 text-black/65">
-                          {payment
-                            ? PAYMENT_METHOD_LABELS[payment.method] ?? payment.method
-                            : "বাকি"}
-                        </td>
-                        <td className="px-5 py-4 font-semibold text-ink">
-                          {formatBdt(order.amountBdt)}
-                        </td>
-                        <td className="px-5 py-4">
-                          <OrderStatusBadge status={order.status} locale="bn" />
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
+            <>
+              {/* Mobile Cards */}
+              <div className="divide-y divide-black/8 sm:hidden">
+                {orders.map((order) => {
+                  const payment = order.payments?.[0];
+                  return (
+                    <Link
+                      key={order.id}
+                      href={`/checkout/${order.orderCode}`}
+                      className="block space-y-2 p-4 transition hover:bg-black/[0.02]"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-mono text-xs font-bold text-ink">
+                          {order.orderCode}
+                        </span>
+                        <OrderStatusBadge status={order.status} locale="bn" />
+                      </div>
+                      <p className="text-sm font-semibold text-ink">
+                        {order.products?.title ?? "PDF প্যাক"}
+                      </p>
+                      <div className="flex items-center justify-between text-xs text-black/60">
+                        <span>
+                          মাধ্যম:{" "}
+                          <strong className="text-ink">
+                            {payment
+                              ? PAYMENT_METHOD_LABELS[payment.method] ?? payment.method
+                              : "বাকি"}
+                          </strong>
+                        </span>
+                        <span className="font-bold text-ink">{formatBdt(order.amountBdt)}</span>
+                      </div>
+                    </Link>
+                  );
+                })}
+              </div>
+
+              {/* Desktop Table */}
+              <div className="hidden overflow-x-auto sm:block">
+                <table className="w-full text-left text-sm">
+                  <thead className="border-b border-black/8 bg-[#faf9f5] text-xs font-bold text-black/55">
+                    <tr>
+                      <th className="px-5 py-3.5">অর্ডার নং</th>
+                      <th className="px-5 py-3.5">বইয়ের নাম</th>
+                      <th className="px-5 py-3.5">মাধ্যম</th>
+                      <th className="px-5 py-3.5">মূল্য</th>
+                      <th className="px-5 py-3.5">অবস্থা</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-black/8">
+                    {orders.map((order) => {
+                      const payment = order.payments?.[0];
+                      return (
+                        <tr key={order.id}>
+                          <td className="px-5 py-4 font-semibold text-ink">
+                            <Link href={`/checkout/${order.orderCode}`} className="hover:underline">
+                              {order.orderCode}
+                            </Link>
+                          </td>
+                          <td className="px-5 py-4 text-black/75">
+                            {order.products?.title ?? "PDF প্যাক"}
+                          </td>
+                          <td className="px-5 py-4 text-black/65">
+                            {payment
+                              ? PAYMENT_METHOD_LABELS[payment.method] ?? payment.method
+                              : "বাকি"}
+                          </td>
+                          <td className="px-5 py-4 font-semibold text-ink">
+                            {formatBdt(order.amountBdt)}
+                          </td>
+                          <td className="px-5 py-4">
+                            <OrderStatusBadge status={order.status} locale="bn" />
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </>
           )}
         </div>
       </section>

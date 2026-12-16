@@ -5,7 +5,7 @@ import { revalidatePath } from "next/cache";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
-import { enforceSingleDeviceOnLogin } from "@/lib/device-lock";
+import { clearSessionVersionCookie, enforceSingleDeviceOnLogin } from "@/lib/device-lock";
 import { getRequestOrigin, safeNextPath } from "@/lib/server-utils";
 import {
   forgotPasswordSchema,
@@ -127,7 +127,14 @@ export async function signUpAction(
 
   if (signInData.user) {
     const check = await enforceSingleDeviceOnLogin(signInData.user.id);
+    if (check.error) {
+      await supabase.auth.signOut({ scope: "local" });
+      await clearSessionVersionCookie();
+      return { error: check.error };
+    }
     if (check.banned) {
+      await supabase.auth.signOut({ scope: "local" });
+      await clearSessionVersionCookie();
       redirect("/suspended?reason=device");
     }
   }
@@ -165,7 +172,14 @@ export async function signInAction(
 
   if (signInData.user) {
     const check = await enforceSingleDeviceOnLogin(signInData.user.id);
+    if (check.error) {
+      await supabase.auth.signOut({ scope: "local" });
+      await clearSessionVersionCookie();
+      return { error: check.error };
+    }
     if (check.banned) {
+      await supabase.auth.signOut({ scope: "local" });
+      await clearSessionVersionCookie();
       redirect("/suspended?reason=device");
     }
   }
@@ -176,8 +190,9 @@ export async function signInAction(
 export async function signOutAction() {
   if (isSupabaseConfigured) {
     const supabase = await createSupabaseServerClient();
-    await supabase.auth.signOut();
+    await supabase.auth.signOut({ scope: "local" });
   }
+  await clearSessionVersionCookie();
   revalidatePath("/", "layout");
   redirect("/");
 }

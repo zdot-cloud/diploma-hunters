@@ -401,36 +401,40 @@ export function CanvasPdfViewer({
       onDragStart={(e) => e.preventDefault()}
     >
       {/* Controls Bar (Zero download or print controls) */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-black/10 bg-white px-3 py-2 text-xs">
-        <div className="flex items-center gap-1.5">
+      <div className="flex flex-wrap items-center justify-between gap-1.5 border-b border-black/10 bg-white px-2.5 py-2 text-xs sm:gap-2 sm:px-3">
+        <div className="flex items-center gap-1 sm:gap-1.5">
           <button
             type="button"
             disabled={pageNum <= 1 || loading}
             onClick={() => setPageNum((p) => Math.max(1, p - 1))}
-            className="inline-flex h-8 items-center gap-1 rounded-lg border border-black/15 bg-white px-2.5 font-semibold text-ink transition hover:bg-black/5 disabled:opacity-40"
+            className="inline-flex h-8 items-center gap-0.5 rounded-lg border border-black/15 bg-white px-2 font-semibold text-ink transition hover:bg-black/5 disabled:opacity-40 sm:gap-1 sm:px-2.5"
           >
-            <ChevronLeft className="size-4" /> আগের পেজ
+            <ChevronLeft className="size-4" />
+            <span className="hidden sm:inline">আগের পেজ</span>
+            <span className="sm:hidden">আগের</span>
           </button>
-          <span className="min-w-[74px] text-center font-bold text-ink">
+          <span className="min-w-[54px] text-center font-bold text-ink sm:min-w-[74px]">
             {totalPages > 0 ? `${pageNum} / ${totalPages}` : "—"}
           </span>
           <button
             type="button"
             disabled={pageNum >= totalPages || loading}
             onClick={() => setPageNum((p) => Math.min(totalPages, p + 1))}
-            className="inline-flex h-8 items-center gap-1 rounded-lg border border-black/15 bg-white px-2.5 font-semibold text-ink transition hover:bg-black/5 disabled:opacity-40"
+            className="inline-flex h-8 items-center gap-0.5 rounded-lg border border-black/15 bg-white px-2 font-semibold text-ink transition hover:bg-black/5 disabled:opacity-40 sm:gap-1 sm:px-2.5"
           >
-            পরের পেজ <ChevronRight className="size-4" />
+            <span className="hidden sm:inline">পরের পেজ</span>
+            <span className="sm:hidden">পরের</span>
+            <ChevronRight className="size-4" />
           </button>
         </div>
 
-        <div className="flex items-center gap-1.5">
+        <div className="flex items-center gap-1 sm:gap-1.5">
           {fromLocalVault && !loading && (
             <span
               title="এনক্রিপ্টেড লোকাল ক্যাশ থেকে লোড হয়েছে"
-              className="hidden items-center gap-1 rounded-full bg-green-50 px-2.5 py-1 text-[10px] font-bold text-green-700 sm:inline-flex"
+              className="inline-flex items-center gap-1 rounded-full bg-green-50 px-2 py-1 text-[10px] font-bold text-green-700 sm:px-2.5"
             >
-              <HardDrive className="size-3" /> লোকাল ক্যাশ
+              <HardDrive className="size-3" /> <span className="hidden xs:inline sm:inline">লোকাল ক্যাশ</span>
             </span>
           )}
           <button
@@ -489,8 +493,16 @@ export function CanvasPdfViewer({
         >
           <canvas
             ref={canvasRef}
-            className="pointer-events-none block"
+            className="pointer-events-none block select-none"
             draggable={false}
+          />
+          {/* Transparent anti-long-press shield: blocks mobile Save Image / Download Image menu on Android & iOS */}
+          <div
+            aria-hidden="true"
+            onContextMenu={(e) => e.preventDefault()}
+            onDragStart={(e) => e.preventDefault()}
+            className="absolute inset-0 z-10 select-none bg-transparent"
+            style={{ WebkitTouchCallout: "none" }}
           />
           {rendering && (
             <div className="absolute right-3 top-3 rounded-full bg-white/90 p-1.5 shadow">

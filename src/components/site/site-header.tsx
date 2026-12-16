@@ -6,9 +6,11 @@ import { useState } from "react";
 import {
   ArrowRight,
   Check,
+  KeyRound,
   LayoutDashboard,
   LogOut,
-  Menu,
+  MoreVertical,
+  Receipt,
   Settings,
   ShoppingBag,
   User,
@@ -165,8 +167,8 @@ export function SiteHeader({
 
             <Sheet open={open} onOpenChange={setOpen}>
               <SheetTrigger asChild>
-                <Button variant="outline" size="icon" className="rounded-full border-black/10 lg:hidden" aria-label={t.header.openMenu}>
-                  <Menu className="size-5" />
+                <Button variant="outline" size="icon" className="size-9 rounded-full border-black/15 bg-white text-ink lg:hidden" aria-label={t.header.openMenu}>
+                  <MoreVertical className="size-5" />
                 </Button>
               </SheetTrigger>
               <SheetContent side="right" showCloseButton={false} className="w-[88%] max-w-sm border-l-0 bg-background p-0">
@@ -211,6 +213,12 @@ export function SiteHeader({
                           </Link>
                           <Link href="/dashboard/purchases" onClick={() => setOpen(false)} className="flex items-center gap-2 rounded-xl px-3 py-2.5 text-sm font-semibold hover:bg-black/5">
                             <ShoppingBag className="size-4" /> {t.header.purchases}
+                          </Link>
+                          <Link href="/dashboard/orders" onClick={() => setOpen(false)} className="flex items-center gap-2 rounded-xl px-3 py-2.5 text-sm font-semibold hover:bg-black/5">
+                            <Receipt className="size-4" /> আমার অর্ডার
+                          </Link>
+                          <Link href="/dashboard/settings" onClick={() => setOpen(false)} className="flex items-center gap-2 rounded-xl px-3 py-2.5 text-sm font-semibold hover:bg-black/5">
+                            <KeyRound className="size-4" /> পাসওয়ার্ড পরিবর্তন
                           </Link>
                           <form action={signOutAction} onSubmit={() => { void clearEncryptedPdfCache(); }}>
                             <button type="submit" className="flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-sm font-semibold text-red-600 hover:bg-red-50">

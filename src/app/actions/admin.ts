@@ -323,20 +323,33 @@ export async function suspendStudentAction(formData: FormData) {
   }
 
   const admin = createSupabaseAdminClient();
+  const { data: existingProfile } = await admin
+    .from("profiles")
+    .select("session_version")
+    .eq("id", id)
+    .maybeSingle();
+  const nextSessionVersion =
+    Number((existingProfile as { session_version?: number } | null)?.session_version ?? 1) + 1;
+
   const updateBody: Record<string, unknown> = suspend
     ? {
         is_suspended: true,
         ban_reason: "অ্যাডমিন কর্তৃক অ্যাকাউন্ট ব্যান/স্থগিত করা হয়েছে।",
+        session_version: nextSessionVersion,
       }
     : {
         is_suspended: false,
         active_device_id: null,
         ban_reason: null,
         device_locked_at: null,
+        session_version: nextSessionVersion,
       };
   let { error } = await admin.from("profiles").update(updateBody).eq("id", id);
   if (error && error.code === "42703") {
-    ({ error } = await admin.from("profiles").update({ is_suspended: suspend }).eq("id", id));
+    const fallbackBody = suspend
+      ? { is_suspended: true, ban_reason: "অ্যাডমিন কর্তৃক অ্যাকাউন্ট ব্যান/স্থগিত করা হয়েছে।" }
+      : { is_suspended: false, active_device_id: null, ban_reason: null, device_locked_at: null };
+    ({ error } = await admin.from("profiles").update(fallbackBody).eq("id", id));
   }
   if (error) {
     redirect(`${targetBase}?error=${encodeURIComponent(error.message)}`);
