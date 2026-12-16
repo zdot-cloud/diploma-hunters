@@ -14,10 +14,13 @@ export const dynamic = "force-dynamic";
 const copy = {
   bn: {
     badge: "পলিটেকনিক ডিপ্লোমা · ১ম বর্ষ ১ম সেমিস্টার",
-    heroTitleA: "সহজ ও গোছানো",
-    heroTitleB: "অনলাইন পিডিএফ গাইড।",
-    heroDesc:
-      "Diploma Hunters-এ স্বাগতম। প্রথম সেমিস্টারের শিক্ষার্থীদের জন্য পরীক্ষা-কেন্দ্রিক ও সহজবোধ্য ডিজিটাল বই — পেমেন্টের পর সরাসরি আপনার ড্যাশবোর্ডে অনলাইনে পড়ুন।",
+    heroTitleA: "পিডিএফটি আমি",
+    heroTitleB: "কেন কিনব?",
+    heroDescBefore:
+      "ডিপ্লোমা ১ম সেমিস্টারের এই স্পেশাল হ্যান্ডনোটে গুরুত্বপূর্ণ প্রশ্ন ও উত্তর সহজ ভাষায় সাজানো হয়েছে, যাতে যেকোনো থিওরি সহজেই মুখস্থ রাখা যায়। এখান থেকে ",
+    heroDescHighlight: "পরীক্ষায় ৮০% থেকে ৮৫% কমন পাবেন",
+    heroDescAfter:
+      ", ইনশাআল্লাহ — সেরা প্রস্তুতির জন্য সাদ ভাইয়ের ওপর ভরসা রাখতে পারেন।",
     buyBook: "বই কিনুন",
     howToBuy: "কিভাবে কিনবেন",
     priceLabel: "বইয়ের মূল্য",
@@ -58,10 +61,13 @@ const copy = {
   },
   en: {
     badge: "Polytechnic Diploma · 1st Year 1st Semester",
-    heroTitleA: "Simple & Structured",
-    heroTitleB: "Online PDF Guide.",
-    heroDesc:
-      "Welcome to Diploma Hunters. Exam-focused digital study guide for First Semester students — read online directly from your dashboard after approval.",
+    heroTitleA: "Why Should I Buy",
+    heroTitleB: "This PDF?",
+    heroDescBefore:
+      "This special Diploma 1st Semester handnote organizes key questions and answers in simple language for easy memorization. You will get ",
+    heroDescHighlight: "80% to 85% common in the exam",
+    heroDescAfter:
+      ", InshaAllah — trust Saad Bhai for your best preparation.",
     buyBook: "Buy Book",
     howToBuy: "How to Buy",
     priceLabel: "Book Price",
@@ -137,7 +143,11 @@ export default async function HomePage() {
             </h1>
 
             <p className="mt-5 max-w-xl text-pretty text-base leading-relaxed text-black/65 sm:text-lg">
-              {c.heroDesc}
+              {c.heroDescBefore}
+              <span className="yellow-highlight font-semibold text-ink">
+                {c.heroDescHighlight}
+              </span>
+              {c.heroDescAfter}
             </p>
 
             <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
