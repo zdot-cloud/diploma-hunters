@@ -186,18 +186,6 @@
       white-space: nowrap;
     }
   }
-  .yellow-highlight::after {
-    content: "";
-    position: absolute;
-    left: -0.06em;
-    right: -0.06em;
-    bottom: 0.05em;
-    height: 0.38em;
-    background: var(--brand);
-    z-index: -1;
-    transform: rotate(-1.2deg);
-    border-radius: 2px;
-  }
   .marquee-track {
     animation: marquee 28s linear infinite;
   }

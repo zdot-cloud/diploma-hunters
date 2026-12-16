@@ -1,4 +1,4 @@
-﻿import { ArrowRight, BookOpen, CheckCircle2, LockKeyhole, Sparkles } from "lucide-react";
+﻿import { AlertTriangle, ArrowRight, CheckCircle2, LockKeyhole, Sparkles } from "lucide-react";
 import { ProductCardGrid } from "@/components/site/product-card";
 import { SectionHeading } from "@/components/site/section-heading";
 import { HowToBuyVideo } from "@/components/site/how-to-buy-video";
@@ -23,10 +23,18 @@ const copy = {
       ", ইনশাআল্লাহ — সেরা প্রস্তুতির জন্য সাদ ভাইয়ের ওপর ভরসা রাখতে পারেন।",
     buyBook: "বই কিনুন",
     howToBuy: "কিভাবে কিনবেন",
-    priceLabel: "বইয়ের মূল্য",
-    oneTime: "একবার পেমেন্ট · লাইফটাইম অনলাইন অ্যাক্সেস",
-    onlineOnly: "১০০% অনলাইন রিডিং",
-    onlineOnlyDesc: "কোনো ডাউনলোডের ঝামেলা নেই, শুধু অনলাইনে পড়ুন",
+    warningTitle: "সতর্কবার্তা",
+    warningGlimpse:
+      "আপনার কেনা PDF-এর ফোন নম্বর ও পাসওয়ার্ড অন্য কারো সাথে শেয়ার করবেন না—শেয়ার করলে অ্যাক্সেস স্বয়ংক্রিয়ভাবে বন্ধ হয়ে যাবে।",
+    warningFullBefore: "আপনার কেনা ",
+    warningFullPdf: "PDF",
+    warningFullMid1: "-এ লগইন করার জন্য ব্যবহৃত ",
+    warningFullCreds: "ফোন নম্বর ও পাসওয়ার্ড",
+    warningFullMid2: " অন্য কারো সঙ্গে, এমনকি বন্ধুর সঙ্গেও ",
+    warningFullNoShare: "শেয়ার করবেন না।",
+    warningFullMid3: " শেয়ার করলে আপনার অ্যাক্সেস স্বয়ংক্রিয়ভাবে বন্ধ হয়ে যাবে। তাই নিজের লগইন তথ্য ",
+    warningFullSecret: "গোপন রাখুন।",
+    wantToBuyPdf: "পিডিএফ কিনতে চাই",
     collectionEyebrow: "পিডিএফ স্টোর",
     collectionTitleA: "একটি সম্পূর্ণ গাইড,",
     collectionTitleB: "প্রস্তুতি হবে শতভাগ।",
@@ -70,10 +78,18 @@ const copy = {
       ", InshaAllah — trust Saad Bhai for your best preparation.",
     buyBook: "Buy Book",
     howToBuy: "How to Buy",
-    priceLabel: "Book Price",
-    oneTime: "One-time payment · Lifetime online access",
-    onlineOnly: "100% Online Reading",
-    onlineOnlyDesc: "No downloads needed — read securely online",
+    warningTitle: "Warning",
+    warningGlimpse:
+      "Do not share your purchased PDF phone number & password with anyone—sharing will automatically disable your access.",
+    warningFullBefore: "Do not share the ",
+    warningFullPdf: "PDF",
+    warningFullMid1: " login ",
+    warningFullCreds: "phone number and password",
+    warningFullMid2: " with anyone, not even a friend — ",
+    warningFullNoShare: "never share it.",
+    warningFullMid3: " Sharing will automatically terminate your access. Keep your login details ",
+    warningFullSecret: "strictly private.",
+    wantToBuyPdf: "I Want to Buy the PDF",
     collectionEyebrow: "PDF Store",
     collectionTitleA: "One complete guide,",
     collectionTitleB: "everything you need.",
@@ -128,7 +144,7 @@ export default async function HomePage() {
         <div className="pointer-events-none absolute -right-24 -top-20 hidden size-[380px] rounded-full bg-brand/20 blur-3xl sm:block" />
 
         <div className="container-page relative grid items-center gap-10 py-12 lg:grid-cols-[1.08fr_0.92fr] lg:gap-12 lg:py-20">
-          <div className="animate-rise">
+          <div className="animate-rise order-2 lg:order-1">
             <div className="inline-flex items-center gap-2 rounded-full border border-black/10 bg-[#faf9f5] px-3.5 py-1.5 text-xs font-semibold text-black/70">
               <span className="grid size-4 place-items-center rounded-full bg-brand text-ink">
                 <Sparkles className="size-2.5" />
@@ -166,25 +182,21 @@ export default async function HomePage() {
               </a>
             </div>
 
-            <div className="mt-8 flex flex-wrap items-center gap-x-7 gap-y-4 border-t border-black/8 pt-6">
-              <div>
-                <p className="text-sm font-bold text-ink">
-                  {c.priceLabel}: {formatBdt(startingPrice)}
+            <div className="mt-8 border-t border-black/8 pt-6">
+              <div className="flex items-start gap-3 rounded-2xl border border-red-200 bg-red-50/85 px-4 py-3">
+                <AlertTriangle className="mt-0.5 size-4 shrink-0 text-red-600" />
+                <p className="text-xs leading-relaxed text-black/80 sm:text-sm">
+                  <span className="font-bold text-red-600">
+                    {c.warningTitle}:{" "}
+                  </span>
+                  {c.warningGlimpse}
                 </p>
-                <p className="text-xs text-black/50">{c.oneTime}</p>
-              </div>
-              <div className="hidden h-8 w-px bg-black/10 sm:block" />
-              <div>
-                <p className="flex items-center gap-1.5 text-sm font-bold text-ink">
-                  <BookOpen className="size-4 text-ink/70" /> {c.onlineOnly}
-                </p>
-                <p className="text-xs text-black/50">{c.onlineOnlyDesc}</p>
               </div>
             </div>
           </div>
 
           {/* Visual */}
-          <div className="relative mx-auto w-full max-w-[440px]">
+          <div className="relative order-1 mx-auto w-full max-w-[440px] lg:order-2">
             <div className="relative overflow-hidden rounded-3xl border border-black/8 bg-[#faf9f5] p-3 shadow-soft">
               <img
                 src="/hero-diploma-hunters.png"
@@ -196,9 +208,10 @@ export default async function HomePage() {
         </div>
       </section>
 
+
       {/* Why Buy */}
       <section className="border-b border-black/8 bg-[#faf9f5] py-14 md:py-20">
-        <div className="container-page space-y-8">
+        <div className="container-page">
           <div className="grid items-center gap-10 lg:grid-cols-[1.08fr_0.92fr]">
             <div>
               <span className="inline-flex items-center gap-2 rounded-full bg-brand/35 px-3.5 py-1 text-xs font-bold text-ink">
@@ -247,10 +260,9 @@ export default async function HomePage() {
               </div>
             </div>
           </div>
-
-          <SecurityWarnings />
         </div>
       </section>
+
 
       {/* Collection */}
       <section className="container-page scroll-mt-24 py-16 md:py-20" id="collection">
@@ -268,6 +280,7 @@ export default async function HomePage() {
           <ProductCardGrid products={featuredProducts} locale={locale} />
         </div>
       </section>
+
 
       {/* How to buy Video Preview */}
       <HowToBuyVideo
@@ -327,6 +340,7 @@ export default async function HomePage() {
           </div>
         </div>
       </section>
+
     </>
   );
 }
